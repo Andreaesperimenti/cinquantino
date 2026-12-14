@@ -199,6 +199,7 @@ body.explore #nav{top:auto;bottom:16px}
 .colrow{display:flex;align-items:center;gap:10px;grid-column:1/-1}
 .colrow input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--bg)}
 .colrow span{color:var(--mute);font-size:13px}
+.colrow span button{border:0;background:none;color:var(--brand);font:inherit;font-weight:600;padding:0;cursor:pointer;text-decoration:underline}
 .me-wrap{transition:transform .9s linear}
 .me-wrap.nojump{transition:none}
 .v3m{position:relative;width:72px;height:72px}
@@ -273,7 +274,7 @@ body:not(.game) #lExp{display:none}
 <aside id="panel">
   <button id="grab" aria-label="Espandi o riduci il pannello"></button>
   <div id="head">
-    <div id="logo" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="var(--brand)"/><path d="M32 7c-10.8 0-19.5 8.5-19.5 19.1C12.5 40 32 57 32 57s19.5-17 19.5-30.9C51.5 15.5 42.8 7 32 7z" fill="#fff"/><path d="M19.5 31.5C19.5 27.5 22 25.5 26 25.5H30.5L31.5 29.5H35.5L37.6 20.5H36V18.8H41.5V20.5H39.6L37.8 29C40.5 29.2 42.6 30.6 43.2 32.5Z" fill="var(--brand)"/><path d="M21.8 24.2H29.4" stroke="var(--park)" stroke-width="2.4" stroke-linecap="round"/><circle cx="24.5" cy="33.8" r="3.6" fill="var(--brand)"/><circle cx="39.5" cy="33.8" r="3.6" fill="var(--brand)"/><circle cx="24.5" cy="33.8" r="1.3" fill="#fff"/><circle cx="39.5" cy="33.8" r="1.3" fill="#fff"/></svg></div>
+    <div id="logo" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1b2f57"/><circle cx="32" cy="32" r="22.5" fill="none" stroke="#d9ae5f" stroke-width="1.4"/><circle cx="32" cy="32" r="19.6" fill="none" stroke="#d9ae5f" stroke-width=".6" opacity=".7"/><text x="32" y="39.6" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="22" font-weight="700" fill="#fbf6ec" letter-spacing="-1">50</text><path d="M21.5 45.5h21" stroke="#d9ae5f" stroke-width="1.5" stroke-dasharray="3 2.4"/></svg></div>
     <div><h1>Cinquantino</h1><p>Percorsi per 50cc · Provincia di Forlì-Cesena</p></div>
   </div>
   <div id="body">
@@ -686,11 +687,12 @@ for (const k in opts) $(opts[k]).onclick = () => { setOpt(k); if (state.from && 
 
 /* ---------- my vehicle: photo icon + consumption ---------- */
 const VEH = [
-  { g: 'Scooter 50 benzina', f: 'benzina', items: [['Piaggio Liberty 50 (4T)', 2.2], ['Vespa Primavera 50 (4T)', 2.3], ['Piaggio Zip 50 (4T)', 2.3], ['Kymco Agility 50 (4T)', 2.3], ['Peugeot Kisbee 50 (4T)', 2.3], ['Piaggio Typhoon 50 (2T)', 3.0], ['Yamaha Aerox 50 (2T)', 3.2], ['Aprilia SR 50 (2T)', 3.2], ['Altro scooter 50 a 4 tempi', 2.3], ['Altro scooter 50 a 2 tempi', 3.0]] },
-  { g: 'Scooter 50 elettrici', f: 'elettrico', items: [['Piaggio 1', 4.0], ['Vespa Elettrica 45 km/h', 5.0], ['NIU (MQi, UQi)', 3.5], ['Altro scooter elettrico', 4.0]] },
-  { g: 'Microcar diesel', f: 'diesel', items: [['Ligier JS50 / Myli', 3.2], ['Aixam City / Crossline', 3.2], ['Microcar M.Go', 3.3], ['Chatenet CH46', 3.4], ['Altra microcar diesel', 3.3]] },
-  { g: 'Microcar elettriche', f: 'elettrico', items: [['Citroën Ami', 7.5], ['Fiat Topolino', 7.5], ['Aixam e-City', 9.0], ['Altra microcar elettrica', 8.0]] }
+  { g: 'Scooter 50 benzina', f: 'benzina', items: [['Piaggio Liberty 50 (4T)', 2.2, 'liberty', '#ebe9e3'], ['Vespa Primavera 50 (4T)', 2.3, 'vespa', '#9cc9d6'], ['Piaggio Zip 50 (4T)', 2.3, 'zip', '#c62a30'], ['Kymco Agility 50 (4T)', 2.3, 'agility', '#2b2e35'], ['Peugeot Kisbee 50 (4T)', 2.3, 'kisbee', '#f0f0ec'], ['Piaggio Typhoon 50 (2T)', 3.0, 'typhoon', '#f1c232', '#1d1f24'], ['Yamaha Aerox 50 (2T)', 3.2, 'aerox', '#1f4fbf', '#f4f4f4'], ['Aprilia SR 50 (2T)', 3.2, 'sr', '#c4202a', '#17181c'], ['Altro scooter 50 a 4 tempi', 2.3, 'agility', '#8d939b'], ['Altro scooter 50 a 2 tempi', 3.0, 'aerox', '#4a5058', '#d8432f']] },
+  { g: 'Scooter 50 elettrici', f: 'elettrico', items: [['Piaggio 1', 4.0, 'p1', '#a7adb4'], ['Vespa Elettrica 45 km/h', 5.0, 'vespa', '#e8e6df', '#2d6fd6'], ['NIU (MQi, UQi)', 3.5, 'niu', '#f2f2ef'], ['Altro scooter elettrico', 4.0, 'p1', '#3d4652']] },
+  { g: 'Microcar diesel', f: 'diesel', items: [['Ligier JS50 / Myli', 3.2, 'ligier', '#f3f3f1', '#1d1f24'], ['Aixam City / Crossline', 3.2, 'cross', '#c7ccd2'], ['Microcar M.Go', 3.3, 'mgo', '#b3242c', '#26292f'], ['Chatenet CH46', 3.4, 'chatenet', '#1e2026', '#d8432f'], ['Altra microcar diesel', 3.3, 'aixam', '#8d939b']] },
+  { g: 'Microcar elettriche', f: 'elettrico', items: [['Citroën Ami', 7.5, 'ami', '#8a9098', '#f08a24'], ['Fiat Topolino', 7.5, 'topolino', '#a6d8c8', '#e9dcc0'], ['Aixam e-City', 9.0, 'aixam', '#f0f0ec'], ['Altra microcar elettrica', 8.0, 'mgo', '#5e7db8', '#26292f']] }
 ];
+const CARS = new Set(['ligier', 'aixam', 'cross', 'mgo', 'chatenet', 'ami', 'topolino']);
 const PRICE = { benzina: 1.80, diesel: 1.70, elettrico: 0.30 };
 $('#veh').innerHTML = VEH.map((g, gi) => `<optgroup label="${esc(g.g)}">${g.items.map((x, i) => `<option value="${gi}:${i}">${esc(x[0])}</option>`).join('')}</optgroup>`).join('');
 let AUTO = null; // official prices loaded from prezzi.json
@@ -700,14 +702,16 @@ function veh() {
   const autoAut = Math.round(100 / it[1]), myAut = store.get('aut_' + key, null);
   const autoPrice = g.f === 'benzina' ? AUTO?.media_self?.benzina : g.f === 'diesel' ? AUTO?.media_self?.gasolio : null;
   const myPrice = store.get('myprice_' + g.f, null);
-  return { key, name: it[0], micro: /Microcar/.test(g.g), f: g.f, el, unit: el ? 'kWh' : 'l',
+  return { key, name: it[0], micro: /Microcar/.test(g.g), f: g.f, el, unit: el ? 'kWh' : 'l', st: it[2], col0: it[3], acc: it[4],
     aut: myAut ?? autoAut, autoAut, autCustom: myAut != null,
     price: myPrice ?? autoPrice ?? PRICE[g.f], priceCustom: myPrice != null, priceOfficial: myPrice == null && autoPrice != null };
 }
 function showVeh() {
   const v = veh();
-  $('#vehColor').value = store.get('vehColor', '#1b2f57');
-  if (V3.ready && V3.kind !== (v.micro ? 'car' : 'scooter')) rebuildV3();
+  const myCol = store.get('vehColor_' + v.key, null);
+  $('#vehColor').value = myCol || v.col0;
+  $('#colHint').innerHTML = myCol ? 'Colore tuo, dalla foto o scelto · <button type="button" data-reset="col">originale</button>' : 'Colore tipico del modello: tocca per cambiarlo';
+  if (V3.ready && V3.style !== v.st) rebuildV3();
   $('#veh').value = v.key; $('#cons').value = v.aut; $('#price').value = v.price;
   $('#consL').textContent = `Autonomia (km/${v.unit})`; $('#priceL').textContent = `Prezzo ${v.f === 'diesel' ? 'gasolio' : v.f === 'elettrico' ? 'energia' : 'benzina'} (€/${v.unit})`;
   $('#autHint').innerHTML = v.autCustom ? `personalizzata · <button type="button" data-reset="aut">automatica (${v.autoAut})</button>` : 'automatica dal modello';
@@ -730,7 +734,7 @@ $('#cons').onchange = () => { const x = parseFloat($('#cons').value), v = veh();
 $('#price').onchange = () => { const x = parseFloat($('#price').value); if (x > 0) store.set('myprice_' + veh().f, x); showVeh(); };
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-reset]'); if (!r) return;
-  const v = veh(); store.set(r.dataset.reset === 'aut' ? 'aut_' + v.key : 'myprice_' + v.f, null); showVeh();
+  const v = veh(), k = r.dataset.reset; store.set(k === 'aut' ? 'aut_' + v.key : k === 'col' ? 'vehColor_' + v.key : 'myprice_' + v.f, null); showVeh(); if (k === 'col') rebuildV3();
 });
 $('#photo').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -741,7 +745,7 @@ $('#photo').onchange = e => {
     c.getContext('2d').drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, S, S);
     URL.revokeObjectURL(url);
     store.set('photo', c.toDataURL('image/jpeg', 0.85));
-    const col = dominant(c); if (col) store.set('vehColor', col);
+    const col = dominant(c); if (col) store.set('vehColor_' + veh().key, col);
     showVeh(); rebuildV3(); refreshMe();
     toast('Foto salvata: il modello 3D prende il colore del tuo mezzo');
   };
@@ -780,61 +784,206 @@ function dominant(c) {
 function loadThree() {
   return window.THREE ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/three@0.160.0/build/three.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
 }
-function buildModel(kind, color) {
-  const T = THREE, g = new T.Group();
-  const paint = new T.MeshStandardMaterial({ color, roughness: .32, metalness: .35 });
-  const dark = new T.MeshStandardMaterial({ color: 0x1c1e23, roughness: .85 });
-  const chrome = new T.MeshStandardMaterial({ color: 0xdfe3e8, roughness: .18, metalness: .95 });
-  const glass = new T.MeshStandardMaterial({ color: 0x1d2c3c, roughness: .08, metalness: .7 });
-  const lamp = new T.MeshStandardMaterial({ color: 0xfff7e0, emissive: 0xfff0c0, emissiveIntensity: .9 });
-  const red = new T.MeshStandardMaterial({ color: 0xd2302c, emissive: 0x8a1010, emissiveIntensity: .6 });
-  const shape = (pts, depth, mat, bev = .04, sm = false) => {
+function buildModel(st, color, acc) {
+  const T = THREE, g = new T.Group(), car = CARS.has(st);
+  const M = (c, r = .5, m = 0, e) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, e ? { emissive: e, emissiveIntensity: .85 } : {}));
+  const paint = M(color, .3, .3), accent = M(acc || 0x1c1e23, .35, .25), dark = M(0x1c1e23, .85), plastic = M(0x2b2e34, .75),
+    chrome = M(0xdfe3e8, .18, .95), alloy = M(0xb9bec5, .3, .8), glass = M(0x1d2c3c, .08, .7), lamp = M(0xfff7e0, .2, 0, 0xfff0c0),
+    red = M(0xd2302c, .4, 0, 0x8a1010), seat = M(0x26221f, .7), cream = M(0xf3ecdc, .6);
+  const add = (m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); g.add(m); return m; };
+  const shape = (pts, depth, mat, bev = .04, sm = true, z = 0) => {
     const sh = new T.Shape();
     if (sm) { sh.moveTo(...pts[0]); sh.splineThru(pts.slice(1).concat([pts[0]]).map(([x, y]) => new T.Vector2(x, y))); }
     else pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
-    const geo = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 5, curveSegments: 16 });
-    geo.translate(0, 0, -depth / 2); geo.computeVertexNormals(); return new T.Mesh(geo, mat);
+    const geo = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 4, curveSegments: 14 });
+    geo.translate(0, 0, -depth / 2); geo.computeVertexNormals(); return add(new T.Mesh(geo, mat), 0, 0, z);
   };
-  const wheel = (r, w) => {
-    const wg = new T.Group();
-    wg.add(new T.Mesh(new T.TorusGeometry(r * .76, r * .24, 16, 32), dark));
-    const rim = new T.Mesh(new T.CylinderGeometry(r * .58, r * .58, w * .55, 24), chrome); rim.rotation.x = Math.PI / 2; wg.add(rim);
-    const hub = new T.Mesh(new T.CylinderGeometry(r * .2, r * .2, w * .7, 12), dark); hub.rotation.x = Math.PI / 2; wg.add(hub);
-    return wg;
+  const box = (w, h, d, mat, x, y, z = 0) => add(new T.Mesh(new T.BoxGeometry(w, h, d), mat), x, y, z);
+  const rbox = (w, h, d, mat, x, y, z = 0, b = .03) => { const m = shape([[-w / 2 + b, -h / 2 + b], [w / 2 - b, -h / 2 + b], [w / 2 - b, h / 2 - b], [-w / 2 + b, h / 2 - b]], Math.max(.01, d - 2 * b), mat, b, false); m.position.set(x, y, z); return m; };
+  const sph = (r, mat, x, y, z = 0, sx = 1, sy = 1, sz = 1) => { const m = add(new T.Mesh(new T.SphereGeometry(r, 20, 14), mat), x, y, z); m.scale.set(sx, sy, sz); return m; };
+  const cylX = (r, len, mat, x, y, z = 0) => { const m = add(new T.Mesh(new T.CylinderGeometry(r, r, len, 24), mat), x, y, z); m.rotation.z = Math.PI / 2; return m; };
+  const cylZ = (r, len, mat, x, y, z = 0) => { const m = add(new T.Mesh(new T.CylinderGeometry(r, r, len, 24), mat), x, y, z); m.rotation.x = Math.PI / 2; return m; };
+  const ring = (r, t, mat, x, y, z = 0) => { const m = add(new T.Mesh(new T.TorusGeometry(r, t, 10, 32), mat), x, y, z); m.rotation.y = Math.PI / 2; return m; };
+  const rod = (a, b, r, mat, z = 0) => { const dx = b[0] - a[0], dy = b[1] - a[1], m = add(new T.Mesh(new T.CylinderGeometry(r, r, Math.hypot(dx, dy), 12), mat), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z); m.rotation.z = -Math.atan2(dx, dy); return m; };
+  const wheel = (x, r, tw, rim, o = {}) => {
+    const t = tw / 2, rr = r - tw * .95;
+    const tire = add(new T.Mesh(new T.TorusGeometry(r - t, t, 14, 36), dark), x, r, o.z || 0);
+    const disc = cylZ(rr, tw * .8, rim, x, r, o.z || 0);
+    if (o.spokes) for (let i = 0; i < o.spokes; i++) { const s = box(rr * 1.7, .025, tw * .9, dark, x, r, o.z || 0); s.rotation.z = i * Math.PI / o.spokes; }
+    if (o.hub) cylZ(rr * .75, tw * 1.15, plastic, x, r, o.z || 0);
+    if (o.cap) cylZ(rr * .55, tw * .95, o.cap, x, r, o.z || 0);
+    return [tire, disc];
   };
-  const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
-  if (kind === 'scooter') {
-    add(wheel(.25, .14), .66, .25, 0); add(wheel(.25, .14), -.62, .25, 0);
-    g.add(shape([[-.98, .56], [-.88, .44], [-.55, .38], [-.2, .35], [.06, .34], [.09, .5], [0, .62], [-.3, .73], [-.7, .77], [-.95, .7]], .38, paint, .07, true));
-    add(new T.Mesh(new T.BoxGeometry(.52, .07, .32), dark), .17, .34, 0);
-    g.add(shape([[.3, .33], [.46, .36], [.56, .6], [.65, .95], [.56, 1.01], [.45, .8], [.36, .55]], .4, paint, .06, true));
-    for (const z of [-.09, .09]) { const fk = add(new T.Mesh(new T.CylinderGeometry(.025, .025, .5, 10), chrome), .64, .48, z); fk.rotation.z = .25; }
-    g.add(shape([[-.86, .76], [-.5, .72], [-.16, .68], [-.06, .74], [-.2, .86], [-.55, .9], [-.82, .88]], .32, dark, .06, true));
-    const col = add(new T.Mesh(new T.CylinderGeometry(.03, .03, .78, 12), chrome), .62, .64, 0); col.rotation.z = .3;
-    const bar = add(new T.Mesh(new T.CylinderGeometry(.026, .026, .66, 12), chrome), .5, 1.04, 0); bar.rotation.x = Math.PI / 2;
-    for (const z of [-.33, .33]) { const gr = add(new T.Mesh(new T.CylinderGeometry(.035, .035, .1, 10), dark), .5, 1.04, z); gr.rotation.x = Math.PI / 2; }
-    add(new T.Mesh(new T.BoxGeometry(.16, .14, .26), paint), .53, 1.02, 0);
-    const hl = add(new T.Mesh(new T.SphereGeometry(.07, 18, 12), lamp), .62, 1.02, 0); hl.scale.set(.55, 1, 1.4);
-    g.add(shape([[.44, .5], [.62, .56], [.82, .52], [.9, .44], [.66, .47], [.48, .45]], .17, paint, .03, true));
-    add(new T.Mesh(new T.BoxGeometry(.05, .07, .18), red), -1.0, .62, 0);
-    for (const z of [-.28, .28]) { const m = add(new T.Mesh(new T.SphereGeometry(.045, 12, 8), chrome), .47, 1.2, z); m.scale.set(.5, 1, 1.4); }
-    add(new T.Mesh(new T.BoxGeometry(.3, .05, .3), dark), -.62, .82, 0);
-  } else {
-    const W = 1.2;
-    for (const [x, z] of [[.8, .56], [.8, -.56], [-.8, .56], [-.8, -.56]]) add(wheel(.28, .2), x, .28, z);
-    g.add(shape([[-1.18, .26], [1.16, .26], [1.22, .56], [1.08, .8], [.56, .86], [-1.18, .86]], W, paint, .09));
-    g.add(shape([[-1.12, .86], [.5, .86], [.14, 1.42], [-1.02, 1.46]], W - .1, paint, .07));
-    g.add(shape([[.47, .9], [.13, 1.37], [.05, 1.37], [.37, .9]], W - .22, glass, .015));
-    for (const z of [W / 2 + .03, -(W / 2 + .03)]) { const sw = shape([[-.92, .93], [.36, .93], [.08, 1.37], [-.86, 1.39]], .02, glass, .006); sw.position.z = z; g.add(sw); }
-    g.add(shape([[-1.2, .95], [-1.2, 1.36], [-1.17, 1.38], [-1.17, .95]], W - .3, glass, .01));
-    for (const z of [.42, -.42]) {
-      const h = add(new T.Mesh(new T.SphereGeometry(.09, 16, 10), lamp), 1.17, .66, z); h.scale.set(.5, .8, 1.25);
-      add(new T.Mesh(new T.BoxGeometry(.05, .12, .22), red), -1.26, .72, z);
+  const fender = (x, r, mat, from = .25, arc = 1.9, w = 2.4) => { const m = add(new T.Mesh(new T.TorusGeometry(r + .05, .035, 8, 24, arc), mat), x, r); m.rotation.z = from; m.scale.z = w; return m; };
+  const bars = (x, y, half, mat, grip = dark) => { cylZ(.022, half * 2, mat, x, y); for (const z of [-half, half]) cylZ(.034, .1, grip, x, y, z); for (const z of [-half + .05, half - .05]) sph(.04, chrome, x - .03, y + .16, z, .45, 1, 1.4); };
+  const tail = (x, y, w = .18) => box(.05, .06, w, red, x, y);
+
+  const SC = {
+    liberty() {
+      wheel(.74, .33, .085, alloy, { spokes: 5 }); wheel(-.6, .3, .085, alloy, { spokes: 5 });
+      shape([[-1, .62], [-.9, .5], [-.55, .46], [-.22, .44], [-.06, .44], [-.02, .58], [-.12, .7], [-.42, .78], [-.8, .82], [-.98, .76]], .3, paint, .07);
+      box(.5, .06, .28, dark, .16, .44);
+      shape([[.3, .44], [.44, .46], [.52, .72], [.58, 1.04], [.5, 1.08], [.42, .84], [.36, .58]], .34, paint, .06);
+      for (const z of [-.08, .08]) rod([.74, .33], [.58, .92], .022, chrome, z);
+      fender(.74, .33, paint);
+      shape([[-.92, .82], [-.5, .79], [-.12, .75], [-.05, .8], [-.2, .93], [-.55, .96], [-.88, .94]], .26, seat, .06);
+      rod([.58, .92], [.5, 1.1], .03, chrome); bars(.5, 1.12, .32, chrome);
+      rbox(.2, .12, .3, paint, .52, 1.1); box(.03, .07, .2, lamp, .62, 1.1);
+      box(.32, .02, .26, chrome, -.82, .9); rbox(.36, .26, .36, plastic, -.84, 1.04, 0, .06); tail(-1.02, .64);
+    },
+    vespa() {
+      const trim = acc ? accent : chrome;
+      wheel(.64, .22, .1, acc ? accent : alloy); wheel(-.56, .22, .1, acc ? accent : alloy);
+      shape([[-.96, .56], [-.86, .42], [-.55, .36], [-.25, .34], [-.08, .36], [-.1, .56], [-.35, .7], [-.75, .74], [-.94, .68]], .3, paint, .06);
+      for (const z of [-.12, .12]) sph(.3, paint, -.56, .5, z, 1.35, .62, .45);
+      box(.5, .05, .36, dark, .15, .32);
+      shape([[.36, .32], [.5, .34], [.58, .62], [.62, .98], [.54, 1.02], [.48, .78], [.42, .5]], .48, paint, .06);
+      rbox(.05, .26, .08, trim, .62, .72, 0, .015);
+      const dome = add(new T.Mesh(new T.SphereGeometry(.27, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), paint), .64, .22); dome.scale.set(1.05, .95, .5);
+      rod([.64, .22], [.56, .72], .03, dark, .07); rod([.56, .72], [.52, 1.02], .045, paint);
+      rbox(.22, .11, .5, paint, .52, 1.06); bars(.5, 1.07, .3, paint);
+      cylX(.075, .05, lamp, .63, 1.07); ring(.078, .013, chrome, .655, 1.07);
+      shape([[-.86, .73], [-.16, .69], [-.06, .75], [-.2, .86], [-.83, .86]], .27, seat, .05);
+      box(.26, .02, .22, chrome, -.86, .8); tail(-.98, .6, .14);
+    },
+    zip(kis) {
+      wheel(.56, .2, .1, kis ? alloy : dark); wheel(-.52, .2, .1, kis ? alloy : dark);
+      shape([[-.9, .55], [-.8, .4], [-.45, .33], [-.15, .32], [-.02, .36], [0, .5], [-.25, .64], [-.6, .7], [-.88, .66]], .34, paint, .06, !kis);
+      box(.45, .05, .3, dark, .12, .32);
+      shape([[.28, .3], [.44, .33], [.56, .55], [.6, .85], [.5, .92], [.4, .7], [.33, .45]], .42, paint, .06, !kis);
+      for (const z of [-.07, .07]) rod([.56, .2], [.5, .62], .02, dark, z);
+      fender(.56, .2, kis ? plastic : paint, .35, 1.7);
+      if (kis) { box(.03, .05, .3, lamp, .6, .78); shape([[.3, .3], [.5, .34], [.54, .5], [.36, .46]], .44, plastic, .02, false); }
+      else sph(.085, lamp, .6, .76, 0, .45, .8, 1.3);
+      rbox(.18, .09, .36, kis ? paint : plastic, .44, .97); bars(.44, .97, .3, dark);
+      shape([[-.82, .66], [-.12, .63], [-.04, .69], [-.18, .79], [-.78, .8]], .3, seat, .05);
+      tail(-.92, .56);
+    },
+    kisbee() { SC.zip(true); },
+    agility() {
+      wheel(.66, .25, .11, alloy, { spokes: 3 }); wheel(-.62, .25, .11, alloy, { spokes: 3 });
+      shape([[-.98, .56], [-.88, .44], [-.55, .38], [-.2, .35], [.06, .34], [.09, .5], [0, .62], [-.3, .73], [-.7, .77], [-.95, .7]], .36, paint, .07);
+      box(.52, .07, .32, dark, .17, .34);
+      shape([[.3, .33], [.46, .36], [.56, .6], [.65, .95], [.56, 1.01], [.45, .8], [.36, .55]], .4, paint, .06);
+      for (const z of [-.09, .09]) rod([.66, .25], [.6, .7], .025, chrome, z);
+      shape([[-.86, .76], [-.5, .72], [-.16, .68], [-.06, .74], [-.2, .86], [-.55, .9], [-.82, .88]], .32, seat, .06);
+      rod([.6, .7], [.5, 1.02], .03, chrome); bars(.5, 1.04, .33, chrome);
+      rbox(.16, .14, .26, paint, .53, 1.02); sph(.07, lamp, .62, 1.02, 0, .55, 1, 1.4);
+      shape([[.44, .5], [.62, .56], [.82, .52], [.9, .44], [.66, .47], [.48, .45]], .17, paint, .03);
+      box(.3, .02, .28, chrome, -.66, .84); tail(-1, .62);
+    },
+    typhoon() {
+      wheel(.66, .26, .2, dark, { cap: chrome }); wheel(-.6, .26, .2, dark, { cap: chrome });
+      shape([[-.98, .66], [-.9, .48], [-.55, .42], [-.2, .4], [-.04, .42], [0, .58], [-.3, .74], [-.72, .82], [-.96, .78]], .4, paint, .07);
+      shape([[-.86, .46], [-.2, .42], [-.18, .52], [-.8, .58]], .5, accent, .02, false);
+      box(.46, .06, .36, dark, .16, .4);
+      shape([[.3, .4], [.48, .42], [.62, .62], [.66, .92], [.56, 1], [.44, .8], [.36, .55]], .5, paint, .06);
+      for (const z of [-.1, .1]) { rod([.66, .26], [.58, .86], .035, dark, z); cylX(.055, .05, lamp, .65, .88, z); ring(.058, .011, chrome, .68, .88, z); }
+      fender(.66, .26, accent, .3, 1.6, 4.5);
+      rod([.58, .86], [.5, 1.02], .03, dark); bars(.5, 1.05, .34, chrome);
+      shape([[-.9, .82], [-.12, .74], [-.05, .8], [-.2, .9], [-.86, .94]], .32, seat, .06);
+      tail(-1, .7);
+    },
+    aerox(sr) {
+      wheel(.68, .25, .15, dark, { spokes: 5 }); wheel(-.6, .25, .15, dark, { spokes: 5 });
+      shape([[-1.04, .84], [-.94, .62], [-.6, .44], [-.25, .37], [-.05, .38], [0, .52], [-.3, .66], [-.7, .8], [-.98, .94]], .32, paint, .07, false);
+      shape([[-.98, .72], [-.42, .5], [-.3, .54], [-.92, .8]], .46, accent, .01, false);
+      box(.46, .06, .32, dark, .16, .36);
+      const nose = sr ? [[.3, .33], [.5, .35], [.8, .5], [.76, .66], [.6, .9], [.5, .98], [.42, .8], [.36, .55]] : [[.3, .33], [.48, .36], [.7, .55], [.74, .72], [.6, .92], [.5, 1], [.42, .8], [.36, .55]];
+      shape(nose, .46, paint, .05, false);
+      if (sr) shape([[.42, .36], [.78, .5], [.74, .58], [.44, .46]], .5, accent, .01, false);
+      for (const z of [-.11, .11]) sph(.06, lamp, sr ? .74 : .71, sr ? .62 : .67, z, .5, .7, 1.5);
+      shape([[.5, .98], [.62, .93], [.58, 1.18], [.5, 1.14]], .3, glass, .01, false);
+      for (const z of [-.08, .08]) { rod([.68, .25], [.58, .9], .03, chrome, z); rod([.66, .32], [.62, .6], .042, dark, z); }
+      rod([.58, .9], [.5, 1.04], .03, dark); bars(.5, 1.06, .32, chrome); rbox(.1, .08, .14, dark, .5, 1.1);
+      shape([[-.92, .92], [-.55, .82], [-.45, .78], [-.12, .7], [-.05, .76], [-.2, .84], [-.45, .88], [-.55, .94], [-.88, 1.02]], .28, seat, .05, false);
+      cylX(.055, .5, chrome, -.62, .32, -.24); cylX(.06, .08, dark, -.9, .32, -.24);
+      tail(-1.06, .86, .14);
+    },
+    sr() { SC.aerox(true); },
+    p1() {
+      wheel(.58, .2, .08, dark); wheel(-.55, .2, .08, dark, { hub: true });
+      box(.6, .05, .28, dark, .1, .34);
+      shape([[-.86, .5], [-.78, .4], [-.15, .36], [-.05, .44], [-.15, .6], [-.82, .64]], .26, paint, .05);
+      shape([[-.8, .66], [-.18, .62], [-.12, .68], [-.78, .74]], .24, seat, .04);
+      shape([[.3, .32], [.45, .35], [.56, .88], [.48, .94], [.36, .42]], .3, paint, .05);
+      box(.03, .035, .2, lamp, .57, .84); box(.02, .02, .12, lamp, .58, .76);
+      for (const z of [-.06, .06]) rod([.58, .2], [.5, .7], .018, dark, z);
+      rod([.5, .7], [.46, .98], .025, dark); bars(.46, 1, .28, dark); rbox(.08, .06, .16, glass, .46, 1.04, 0, .01);
+      tail(-.88, .52, .12);
+    },
+    niu() {
+      wheel(.6, .22, .11, dark, { spokes: 5 }); wheel(-.56, .22, .11, dark, { hub: true });
+      shape([[.3, .32], [.46, .35], [.6, .6], [.62, .95], [.5, 1], [.42, .72], [.35, .45]], .44, paint, .05, false);
+      ring(.09, .016, lamp, .63, .82); cylX(.05, .04, lamp, .62, .82); ring(.115, .01, plastic, .62, .82);
+      box(.55, .05, .34, dark, .1, .35);
+      shape([[-.9, .6], [-.88, .42], [-.2, .36], [-.04, .4], [-.06, .56], [-.86, .66]], .34, paint, .05, false);
+      shape([[-.86, .44], [-.2, .38], [-.2, .44], [-.86, .5]], .46, plastic, .01, false);
+      shape([[-.84, .68], [-.15, .6], [-.1, .66], [-.82, .76]], .3, seat, .04, false);
+      for (const z of [-.07, .07]) rod([.6, .22], [.52, .7], .022, dark, z);
+      rod([.52, .7], [.46, 1], .028, dark); bars(.46, 1.02, .3, dark); rbox(.14, .07, .22, plastic, .46, 1.05);
+      box(.04, .03, .3, red, -.92, .62);
     }
-    for (const x of [1.24, -1.26]) add(new T.Mesh(new T.BoxGeometry(.1, .14, W + .04), dark), x, .36, 0);
-    for (const z of [W / 2 + .1, -(W / 2 + .1)]) { const m = add(new T.Mesh(new T.BoxGeometry(.08, .08, .14), paint), .42, 1.0, z); m.scale.z = .8; }
-  }
-  const len = kind === 'car' ? 2.9 : 2.2, wid = kind === 'car' ? 1.7 : .8;
+  };
+
+  const hatch = p => {
+    const W = p.W, b = p.belt;
+    for (const [x, z] of [[p.wx, W / 2 - .04], [p.wx, -(W / 2 - .04)], [-p.wx, W / 2 - .04], [-p.wx, -(W / 2 - .04)]]) wheel(x, p.r, .2, p.rim || alloy, Object.assign({ z }, p.wo));
+    shape([[p.xR, .26], [p.xF - .06, .26], [p.xF, .5], [p.xF - .14, p.hood], [p.nose + .04, b], [p.xR, b]], W, paint, .09, !!p.sm);
+    const cab = p.cab || paint;
+    shape([[p.xR + .06, b], [p.nose, b], [p.ws, p.roof - .04], [p.xR + .16, p.roof]], W - .1, cab, .07, false);
+    shape([[p.nose - .03, b + .04], [p.ws - .01, p.roof - .09], [p.ws - .09, p.roof - .09], [p.nose - .13, b + .04]], W - .22, glass, .015, false);
+    for (const z of [W / 2 + .03, -(W / 2 + .03)]) shape([[p.xR + .26, b + .07], [p.nose - .22, b + .07], [p.ws - .06, p.roof - .1], [p.xR + .3, p.roof - .08]], .02, glass, .006, false, z);
+    shape([[p.xR - .02, b + .09], [p.xR - .02, p.roof - .1], [p.xR + .01, p.roof - .08], [p.xR + .01, b + .09]], W - .3, glass, .01, false);
+    for (const z of [.42, -.42]) { sph(p.lampR || .09, lamp, p.xF - .04, p.hood - .14, z, .5, p.lampY || .8, p.lampZ || 1.25); box(.05, .12, .22, red, p.xR - .08, b - .14, z); }
+    for (const x of [p.xF + .04, p.xR - .06]) box(.1, .14, W + .04, dark, x, .36);
+    for (const z of [W / 2 + .1, -(W / 2 + .1)]) box(.08, .08, .12, cab, p.nose - .12, b + .14, z);
+  };
+  const CR = {
+    ligier() {
+      hatch({ xF: 1.18, xR: -1.2, hood: .8, belt: .86, nose: .58, ws: .1, roof: 1.42, W: 1.24, wx: .8, r: .28, cab: accent, lampZ: 1.8, lampY: .6 });
+      box(.04, .1, .9, dark, 1.21, .56);
+    },
+    aixam() { hatch({ xF: 1.12, xR: -1.16, hood: .84, belt: .88, nose: .62, ws: .26, roof: 1.5, W: 1.22, wx: .78, r: .27, rim: M(0x9aa0a7, .4, .6), lampR: .1, lampY: 1 }); },
+    cross() {
+      hatch({ xF: 1.12, xR: -1.16, hood: .86, belt: .9, nose: .62, ws: .26, roof: 1.52, W: 1.22, wx: .78, r: .3, rim: dark, lampR: .1, lampY: 1 });
+      for (const x of [.78, -.78]) for (const z of [.66, -.66]) { const a = add(new T.Mesh(new T.TorusGeometry(.36, .05, 8, 20, Math.PI), plastic), x, .3, z); a.scale.z = 1.4; }
+      for (const z of [.66, -.66]) box(.8, .1, .06, plastic, 0, .34, z);
+      for (const x of [1.18, -1.2]) box(.06, .1, .7, alloy, x, .3);
+      for (const z of [.42, -.42]) box(1.0, .035, .04, alloy, -.48, 1.56, z);
+    },
+    mgo() { hatch({ xF: 1.14, xR: -1.16, hood: .82, belt: .88, nose: .6, ws: .2, roof: 1.46, W: 1.24, wx: .78, r: .28, sm: true, lampR: .11, lampY: 1, lampZ: 1.1 }); box(2.1, .1, 1.3, accent, 0, .3); },
+    chatenet() {
+      hatch({ xF: 1.24, xR: -1.2, hood: .74, belt: .82, nose: .5, ws: -.02, roof: 1.32, W: 1.32, wx: .82, r: .3, rim: dark, wo: { spokes: 5 }, lampZ: 2, lampY: .5, cab: paint });
+      for (const z of [.13, -.13]) { box(.7, .012, .1, accent, .86, .81, z).rotation.z = -.12; box(1.0, .012, .1, accent, -.6, 1.33, z); }
+      box(.16, .03, 1.2, dark, -1.18, 1.36); for (const z of [.68, -.68]) box(1.2, .08, .04, accent, 0, .34, z);
+    },
+    ami() {
+      for (const x of [.8, -.8]) for (const z of [.6, -.6]) wheel(x, .26, .18, M(0xdfe2e6, .5, .3), { z, cap: accent });
+      shape([[-1.04, .26], [1.04, .26], [1.06, .32], [1.06, .86], [-1.06, .86], [-1.06, .32]], 1.24, paint, .05, false);
+      shape([[-1.02, .86], [1.02, .86], [.98, 1.48], [-.98, 1.48]], 1.18, paint, .05, false);
+      rbox(1.98, .06, 1.24, cream, 0, 1.52, 0, .02);
+      for (const s of [1, -1]) {
+        box(.03, .5, 1.04, glass, s * 1.03, 1.16); box(.03, .24, 1.14, plastic, s * 1.09, .62);
+        for (const z of [.42, -.42]) { cylX(.075, .04, s > 0 ? lamp : red, s * 1.11, .64, z); ring(.08, .012, chrome, s * 1.12, .64, z); }
+        for (const z of [.6, -.6]) box(.2, .2, .16, accent, s * .98, .38, z);
+        box(1.6, .42, .02, glass, -.02, 1.16, s * .65);
+      }
+    },
+    topolino() {
+      for (const x of [.8, -.8]) for (const z of [.6, -.6]) wheel(x, .26, .17, cream, { z, cap: chrome });
+      shape([[-1.06, .32], [-.96, .24], [.96, .24], [1.08, .34], [1.1, .6], [.96, .84], [.4, .88], [-1, .88], [-1.1, .6]], 1.26, paint, .07);
+      for (const z of [.42, -.42]) { sph(.12, paint, .9, .8, z, 1, .7, .9); cylX(.075, .05, lamp, 1.0, .82, z); ring(.08, .014, chrome, 1.03, .82, z); box(.05, .09, .14, red, -1.12, .62, z); }
+      for (const x of [1.14, -1.14]) cylZ(.03, 1.18, chrome, x, .4);
+      shape([[.42, .9], [.12, 1.42], [.06, 1.42], [.34, .9]], 1.1, glass, .015, false);
+      for (const z of [.6, -.6]) { rod([.42, .88], [.1, 1.44], .03, paint, z); rod([-.95, .88], [-.9, 1.44], .05, paint, z); cylX(.016, .95, cream, -.42, 1.02, z + Math.sign(z) * .03); }
+      rbox(1.08, .05, 1.24, cream, -.4, 1.46, 0, .02); for (const x of [-.7, -.4, -.1]) box(.04, .055, 1.25, M(acc || 0xd9cdb4, .7), x, 1.47);
+      for (const z of [.28, -.28]) { rbox(.3, .36, .4, cream, -.35, 1.02, z, .05); }
+      shape([[-1.02, .9], [-1.02, 1.36], [-.98, 1.4], [-.98, .9]], 1.0, glass, .01, false);
+    }
+  };
+  (CR[st] || SC[st] || SC.agility)();
+  const len = car ? 2.9 : 2.2, wid = car ? 1.8 : .85;
   const shadow = new T.Mesh(new T.PlaneGeometry(len, wid), V3.shMat); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .006; g.add(shadow);
   return g;
 }
@@ -855,9 +1004,9 @@ async function initV3() {
 }
 function rebuildV3() {
   if (!V3.ready) return;
-  if (V3.model) { V3.sc.remove(V3.model); V3.model.traverse(o => o.geometry?.dispose()); }
-  const v = veh(); V3.kind = v.micro ? 'car' : 'scooter';
-  V3.model = buildModel(V3.kind, store.get('vehColor', '#1b2f57')); V3.sc.add(V3.model);
+  if (V3.model) { V3.sc.remove(V3.model); V3.model.traverse(o => { o.geometry?.dispose(); if (o.material !== V3.shMat) o.material?.dispose(); }); }
+  const v = veh(); V3.kind = v.micro ? 'car' : 'scooter'; V3.style = v.st;
+  V3.model = buildModel(v.st, store.get('vehColor_' + v.key, null) || v.col0, v.acc); V3.sc.add(V3.model);
   const c = document.createElement('canvas'); c.width = c.height = 160; renderV3(c, 60, 'map'); V3.still = c.toDataURL('image/png');
   refreshMe(); V3.dirty = true;
 }
@@ -866,7 +1015,7 @@ function renderV3(canvas, heading, mode) {
   if (r.domElement.width !== w || r.domElement.height !== h) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   model.rotation.y = Math.PI / 2 - heading * rad;
   const d = V3.kind === 'car' ? 6.4 : 5.0;
-  if (mode === 'map') cam.position.set(0, d * .86, d * .55); else cam.position.set(0, d * .3, d * 1.05);
+  if (mode === 'map') cam.position.set(0, d * 1.06, d * .68); else cam.position.set(0, d * .3, d * 1.05);
   cam.lookAt(0, V3.kind === 'car' ? .55 : .5, 0);
   r.render(sc, cam);
   const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, w, h); ctx.drawImage(r.domElement, 0, 0);
@@ -891,7 +1040,7 @@ function previewLoop() {
   };
   tick();
 }
-$('#vehColor').oninput = () => { store.set('vehColor', $('#vehColor').value); rebuildV3(); };
+$('#vehColor').oninput = () => { store.set('vehColor_' + veh().key, $('#vehColor').value); rebuildV3(); showVeh(); };
 
 /* ---------- historic centres (ZTL with cameras; indicative zones, the official perimeter is on the signs) ---------- */
 const ZTL = [
