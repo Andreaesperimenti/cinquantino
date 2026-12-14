@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinquantino – Mappa 50cc Forlì-Cesena</title>
-<meta name="description" content="Navigatore per ciclomotori 50cc nella provincia di Forlì-Cesena: percorsi che evitano autostrade e superstrade, parcheggi per motorini.">
+<meta name="description" content="Navigatore per ciclomotori 50cc e microcar nella provincia di Forlì-Cesena: percorsi senza autostrade e superstrade, guida vocale, parcheggi moto, distributori con prezzi ufficiali, consumi, sicurezza e modalità Esplora.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -50,7 +52,7 @@ button{cursor:pointer}
 /* panel */
 #panel{position:fixed;z-index:1000;top:16px;left:16px;width:400px;max-height:calc(100% - 32px);display:flex;flex-direction:column;background:var(--panel);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:blur(12px)}
 #head{display:flex;align-items:center;gap:12px;padding:16px 18px 10px}
-#logo{width:44px;height:44px;flex:none;border-radius:13px;background:var(--brand);display:grid;place-items:center}
+#logo{width:44px;height:44px;flex:none;display:grid;place-items:center}
 #head h1{margin:0;font-size:21px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
 #head p{margin:2px 0 0;color:var(--mute);font-size:13px}
 #grab{display:none}
@@ -228,6 +230,10 @@ body:not(.game) #lExp{display:none}
 .saf label.ck{display:flex;gap:10px;align-items:center;min-height:40px;font-size:14px;cursor:pointer}
 .saf label.ck input{width:22px;height:22px;accent-color:var(--ok);flex:none}
 .ckl{padding-bottom:10px}
+.nums small{display:block;color:var(--mute);font-size:12px;margin-top:4px;min-height:16px}
+.nums small button{border:0;background:none;color:var(--brand);font:inherit;font-weight:600;padding:0;cursor:pointer;text-decoration:underline}
+.ppin{padding:4px 8px;border-radius:10px;background:#1f2937;color:#fff;font:700 12px/1.2 "Plus Jakarta Sans",sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;transform:translate(-50%,-100%)}
+.ppin.low{background:var(--ok)}
 #toast{position:fixed;z-index:1200;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);display:none;max-width:calc(100% - 32px)}
 #toast.on{display:block}
 
@@ -266,9 +272,7 @@ body:not(.game) #lExp{display:none}
 <aside id="panel">
   <button id="grab" aria-label="Espandi o riduci il pannello"></button>
   <div id="head">
-    <div id="logo" aria-hidden="true">
-      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="23" r="4"/><circle cx="25" cy="23" r="4"/><path d="M12 23h8.5l2-8h-6l-3 5"/><path d="M19 9h4l2 6"/><path d="M5 18h8"/></svg>
-    </div>
+    <div id="logo" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="var(--brand)"/><path d="M32 7c-10.8 0-19.5 8.5-19.5 19.1C12.5 40 32 57 32 57s19.5-17 19.5-30.9C51.5 15.5 42.8 7 32 7z" fill="#fff"/><path d="M19.5 31.5C19.5 27.5 22 25.5 26 25.5H30.5L31.5 29.5H35.5L37.6 20.5H36V18.8H41.5V20.5H39.6L37.8 29C40.5 29.2 42.6 30.6 43.2 32.5Z" fill="var(--brand)"/><path d="M21.8 24.2H29.4" stroke="var(--park)" stroke-width="2.4" stroke-linecap="round"/><circle cx="24.5" cy="33.8" r="3.6" fill="var(--brand)"/><circle cx="39.5" cy="33.8" r="3.6" fill="var(--brand)"/><circle cx="24.5" cy="33.8" r="1.3" fill="#fff"/><circle cx="39.5" cy="33.8" r="1.3" fill="#fff"/></svg></div>
     <div><h1>Cinquantino</h1><p>Percorsi per 50cc · Provincia di Forlì-Cesena</p></div>
   </div>
   <div id="body">
@@ -313,8 +317,8 @@ body:not(.game) #lExp{display:none}
         <div class="shot" id="shot" title="Scatta o scegli una foto del tuo mezzo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="photo" accept="image/*" capture="environment" aria-label="Foto del tuo mezzo"></div>
         <div><label for="veh">Modello</label><select id="veh"></select></div>
         <div class="nums">
-          <div><label for="cons" id="consL">Consumo (l/100 km)</label><input class="num" id="cons" type="number" step="0.1" min="0.5" max="20" inputmode="decimal"></div>
-          <div><label for="price" id="priceL">Prezzo (€/l)</label><input class="num" id="price" type="number" step="0.01" min="0.05" max="5" inputmode="decimal"></div>
+          <div><label for="cons" id="consL">Autonomia (km/l)</label><input class="num" id="cons" type="number" step="1" min="3" max="200" inputmode="decimal"><small id="autHint"></small></div>
+          <div><label for="price" id="priceL">Prezzo (€/l)</label><input class="num" id="price" type="number" step="0.001" min="0.05" max="5" inputmode="decimal"><small id="priceHint"></small></div>
         </div>
         <div class="v3wrap" id="v3wrap"><canvas id="v3prev" width="640" height="380" aria-label="Anteprima 3D del tuo mezzo"></canvas><small id="v3hint">Caricamento del modello 3D…</small></div>
         <div class="colrow"><input type="color" id="vehColor" aria-label="Colore del mezzo"><span id="colHint">Colore del mezzo: preso dalla foto, puoi cambiarlo.</span></div>
@@ -688,18 +692,26 @@ const VEH = [
 ];
 const PRICE = { benzina: 1.80, diesel: 1.70, elettrico: 0.30 };
 $('#veh').innerHTML = VEH.map((g, gi) => `<optgroup label="${esc(g.g)}">${g.items.map((x, i) => `<option value="${gi}:${i}">${esc(x[0])}</option>`).join('')}</optgroup>`).join('');
+let AUTO = null; // official prices loaded from prezzi.json
 function veh() {
   const [gi, i] = (store.get('veh', '0:0')).split(':').map(Number), g = VEH[gi] || VEH[0], it = g.items[i] || g.items[0];
   const key = gi + ':' + i, el = g.f === 'elettrico';
+  const autoAut = Math.round(100 / it[1]), myAut = store.get('aut_' + key, null);
+  const autoPrice = g.f === 'benzina' ? AUTO?.media_self?.benzina : g.f === 'diesel' ? AUTO?.media_self?.gasolio : null;
+  const myPrice = store.get('myprice_' + g.f, null);
   return { key, name: it[0], micro: /Microcar/.test(g.g), f: g.f, el, unit: el ? 'kWh' : 'l',
-    cons: store.get('cons_' + key, it[1]), price: store.get('price_' + g.f, PRICE[g.f]) };
+    aut: myAut ?? autoAut, autoAut, autCustom: myAut != null,
+    price: myPrice ?? autoPrice ?? PRICE[g.f], priceCustom: myPrice != null, priceOfficial: myPrice == null && autoPrice != null };
 }
 function showVeh() {
   const v = veh();
   $('#vehColor').value = store.get('vehColor', '#2f6bff');
   if (V3.ready && V3.kind !== (v.micro ? 'car' : 'scooter')) rebuildV3();
-  $('#veh').value = v.key; $('#cons').value = v.cons; $('#price').value = v.price;
-  $('#consL').textContent = `Consumo (${v.unit}/100 km)`; $('#priceL').textContent = `Prezzo (€/${v.unit})`;
+  $('#veh').value = v.key; $('#cons').value = v.aut; $('#price').value = v.price;
+  $('#consL').textContent = `Autonomia (km/${v.unit})`; $('#priceL').textContent = `Prezzo ${v.f === 'diesel' ? 'gasolio' : v.f === 'elettrico' ? 'energia' : 'benzina'} (€/${v.unit})`;
+  $('#autHint').innerHTML = v.autCustom ? `personalizzata · <button type="button" data-reset="aut">automatica (${v.autoAut})</button>` : 'automatica dal modello';
+  $('#priceHint').innerHTML = v.priceCustom ? `personalizzato · <button type="button" data-reset="price">automatico</button>`
+    : v.priceOfficial ? `media self in provincia, ${esc(AUTO.estrazione.split('-').reverse().join('/'))}` : v.el ? 'stima della tariffa domestica' : 'stima';
   $('#vehKind').textContent = v.micro ? 'microcar' : v.el ? 'scooter elettrico' : 'scooter 50cc';
   $('#vehNote').textContent = (v.micro ? 'Microcar: vale lo stesso divieto di autostrade e superstrade dei 50cc, ma si parcheggia negli stalli per auto, non in quelli moto. ' : '')
     + 'Tocca il cerchio per fotografare il tuo mezzo: diventa la tua icona sulla mappa. Consumi e prezzi sono stime modificabili.';
@@ -708,13 +720,17 @@ function showVeh() {
   if (state.routes.length) drawFuel(state.routes[state.sel].t.summary.length);
 }
 function drawFuel(km) {
-  const v = veh(), q = km * v.cons / 100, cost = q * v.price;
+  const v = veh(), q = km / v.aut, cost = q * v.price;
   const n = (x, d) => x.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
-  $('#fuelEst').innerHTML = `<div><b>${n(q, q < 10 ? 2 : 1)} ${v.unit}</b>${v.el ? 'energia' : v.f} stimat${v.el ? 'a' : 'o'}</div><div><b>${n(cost, 2)} €</b>costo del viaggio</div><div><b>${esc(v.name)}</b>${n(v.cons, 1)} ${v.unit}/100 km</div>`;
+  $('#fuelEst').innerHTML = `<div><b>${n(q, q < 10 ? 2 : 1)} ${v.unit}</b>${v.el ? 'energia' : v.f} stimat${v.el ? 'a' : 'o'}</div><div><b>${n(cost, 2)} €</b>costo del viaggio</div><div><b>${esc(v.name)}</b>${n(v.aut, 0)} km/${v.unit}${v.priceOfficial ? ' · prezzo di oggi' : ''}</div>`;
 }
 $('#veh').onchange = () => { store.set('veh', $('#veh').value); showVeh(); };
-$('#cons').onchange = () => { const x = parseFloat($('#cons').value); if (x > 0) store.set('cons_' + veh().key, x); showVeh(); };
-$('#price').onchange = () => { const x = parseFloat($('#price').value); if (x > 0) store.set('price_' + veh().f, x); showVeh(); };
+$('#cons').onchange = () => { const x = parseFloat($('#cons').value), v = veh(); if (x > 0) store.set('aut_' + v.key, x === v.autoAut ? null : x); showVeh(); };
+$('#price').onchange = () => { const x = parseFloat($('#price').value); if (x > 0) store.set('myprice_' + veh().f, x); showVeh(); };
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-reset]'); if (!r) return;
+  const v = veh(); store.set(r.dataset.reset === 'aut' ? 'aut_' + v.key : 'myprice_' + v.f, null); showVeh();
+});
 $('#photo').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const img = new Image(), url = URL.createObjectURL(f);
@@ -1005,6 +1021,26 @@ for (const f of D.fuel) {
   L.marker([f.la, f.lo], { icon: fuelIcon, title }).bindPopup(() => `<div class="pop"><h3>${esc(title)}</h3><p>${esc(f.t)}${f.s ? ' · self-service' : ''}${f.h ? ' · ' + esc(f.h) : ''}</p><div class="acts"><button class="btn2" data-act="to" data-ll="${f.la},${f.lo}" data-name="${esc(title + ', ' + f.t)}">Portami qui</button></div></div>`).addTo(fuelLayer);
 }
 toggle($('#lBan'), banLayer); toggle($('#lPark'), parkLayer); toggle($('#lPed'), pedLayer); toggle($('#lFuel'), fuelLayer);
+const euro = x => x == null ? '–' : x.toLocaleString('it-IT', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+function drawOfficialFuel() {
+  if (!AUTO?.distributori?.length) return;
+  fuelLayer.clearLayers();
+  const v = veh(), k = v.f === 'diesel' ? 'g' : 'b';
+  const all = AUTO.distributori.map(d => d[k + 's'] ?? d[k + 'v']).filter(Boolean).sort((a, b) => a - b);
+  const cheap = all[Math.floor(all.length * .2)] ?? 0;
+  for (const d of AUTO.distributori) {
+    const pr = d[k + 's'] ?? d[k + 'v'], title = d.br && d.br !== 'Pompe Bianche' ? d.br : (d.n || 'Distributore');
+    const icon = pr ? L.divIcon({ className: '', html: `<div class="ppin ${pr <= cheap ? 'low' : ''}">${euro(pr).slice(0, 4)}</div>`, iconSize: [0, 0] }) : fuelIcon;
+    L.marker([d.la, d.lo], { icon, title }).bindPopup(() => `<div class="pop"><h3>${esc(title)}</h3><p>${esc(d.a)}, ${esc(d.c)}</p>
+      <p>Benzina self <b>${euro(d.bs)}</b> · servito ${euro(d.bv)}<br>Gasolio self <b>${euro(d.gs)}</b> · servito ${euro(d.gv)}</p>
+      <div class="acts"><button class="btn2" data-act="to" data-ll="${d.la},${d.lo}" data-name="${esc(title + ', ' + d.c)}">Portami qui</button></div></div>`).addTo(fuelLayer);
+  }
+}
+fetch('prezzi.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j?.media_self) return;
+  AUTO = j; showVeh(); drawOfficialFuel();
+}).catch(() => {});
+$('#veh').addEventListener('change', drawOfficialFuel);
 
 let noteLL = null;
 function openNote(ll) {
