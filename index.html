@@ -716,7 +716,7 @@ function showVeh() {
   $('#consL').textContent = `Autonomia (km/${v.unit})`; $('#priceL').textContent = `Prezzo ${v.f === 'diesel' ? 'gasolio' : v.f === 'elettrico' ? 'energia' : 'benzina'} (€/${v.unit})`;
   $('#autHint').innerHTML = v.autCustom ? `personalizzata · <button type="button" data-reset="aut">automatica (${v.autoAut})</button>` : 'automatica dal modello';
   $('#priceHint').innerHTML = v.priceCustom ? `personalizzato · <button type="button" data-reset="price">automatico</button>`
-    : v.priceOfficial ? `media self in provincia, ${esc(AUTO.estrazione.split('-').reverse().join('/'))}` : v.el ? 'stima della tariffa domestica' : 'stima';
+    : v.priceOfficial ? `media self in provincia, fonte MIMIT, ${esc(AUTO.estrazione.split('-').reverse().join('/'))}` : v.el ? 'stima della tariffa domestica' : 'stima';
   $('#vehKind').textContent = v.micro ? 'microcar' : v.el ? 'scooter elettrico' : 'scooter 50cc';
   $('#vehNote').textContent = (v.micro ? 'Microcar: vale lo stesso divieto di autostrade e superstrade dei 50cc, ma si parcheggia negli stalli per auto, non in quelli moto. ' : '')
     + 'Tocca il cerchio per fotografare il tuo mezzo: diventa la tua icona sulla mappa. Consumi e prezzi sono stime modificabili.';
@@ -1045,7 +1045,7 @@ function buildModel(st, color, acc) {
       const slatM = tm(ctex('j19slat', 256, 40, (c, w, h) => { c.fillStyle = '#0a0b0d'; rr(c, 1, 1, w - 2, h - 2, 16); c.fill(); c.fillStyle = '#5a6069'; for (const y of [11, 19, 27]) c.fillRect(16, y, w - 32, 2.5); }), { roughness: .15, metalness: .4 });
       const lgM = tm(ctex('j19lg', 256, 160, (c, w, h) => { c.fillStyle = '#08090a'; rr(c, 1, 1, w - 2, h - 2, 18); c.fill(); c.fillStyle = '#30343a'; for (let y = 14; y < h - 8; y += 13) c.fillRect(10, y, w - 20, 3); }), { roughness: .5 });
       const boxM = tm(ctex('j19box', 64, 64, (c, w, h) => { c.fillStyle = '#0b0c0e'; rr(c, 1, 1, w - 2, h - 2, 16); c.fill(); }), { roughness: .3 });
-      const plateF = tm(ctex('j19plate', 256, 64, (c, w, h) => { c.fillStyle = '#f6f6f2'; rr(c, 2, 2, w - 4, h - 4, 8); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#16181b'; c.font = 'italic bold 44px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LIGIER', w / 2, h / 2 + 2); }), { roughness: .4 });
+      const plateF = tm(ctex('j19plate', 256, 64, (c, w, h) => { c.fillStyle = '#1a1c20'; rr(c, 2, 2, w - 4, h - 4, 8); c.fill(); c.strokeStyle = '#5a5f66'; c.lineWidth = 4; c.stroke(); }), { roughness: .4 });
       const tailT = ctex('j19tail', 64, 128, (c, w, h) => { c.fillStyle = '#7c0710'; rr(c, 3, 3, w - 6, h - 6, 12); c.fill(); c.strokeStyle = '#ff2c2c'; c.lineWidth = 6; c.stroke(); c.fillStyle = '#ff4a4a'; c.fillRect(12, 20, w - 24, 5); c.fillRect(12, 34, w - 24, 5); c.fillStyle = '#f4f4f4'; rr(c, 13, 62, w - 26, 26, 4); c.fill(); });
       const tailM = new T.MeshStandardMaterial({ map: tailT, emissiveMap: tailT, emissive: 0xffffff, emissiveIntensity: .8, roughness: .12, transparent: true, alphaTest: .4 });
       const headM = new T.MeshStandardMaterial({ map: ctex('j19head', 256, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#eef1f4'); gr.addColorStop(.55, '#8e97a1'); gr.addColorStop(1, '#2a2e34'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(20,22,26,.55)'; for (let x = 10; x < w; x += 22) c.fillRect(x, 0, 2, h); }), metalness: .85, roughness: .2 });
@@ -1180,7 +1180,7 @@ function buildModel(st, color, acc) {
       { const z = -(sideZ(-.62, .72) + .002); cylZ(.042, .006, paint, -.62, .72, z); add(new T.Mesh(new T.TorusGeometry(.043, .003, 6, 28), gapM), -.62, .72, z - .002); }
 
       // ---------- front: swept headlights with projector and LED line, slim upper grille,
-      // LIGIER plate, big slatted lower grille, round fog lamps with LED strips, black lip
+      // plain plate holder, big slatted lower grille, round fog lamps with LED strips, black lip
       const hl = u => ({ y: .668 + .06 * u ** 1.4, z: .245 + .315 * u, h: .05 * (.55 + .55 * u) * Math.sin(Math.PI * (.03 + .94 * u)) ** .45 });
       for (const s of [1, -1]) {
         fd(26, 6, (u, v) => { const c = hl(u); return [c.y + (2 * v - 1) * c.h, s * c.z]; }, gloss, .005);
@@ -1197,14 +1197,13 @@ function buildModel(st, color, acc) {
       }
       fd(16, 3, (u, v) => [.632 + v * .07, .235 - .47 * u], slatM, .006);
       fd(4, 1, (u, v) => [.637 + v * .008, .2 - .08 * u], redM, .009);
-      onN(new T.Mesh(new T.BoxGeometry(.045, .006, .1), badgeM), .667, 0, true, .009);
       fd(10, 6, (u, v) => { const y = .225 + v * .3, hw = .335 - .035 * v; return [y, hw - 2 * hw * u]; }, lgM, .006);
       fd(10, 3, (u, v) => [.497 + v * .085, .175 - .35 * u], plateF, .01);
       fd(14, 2, (u, v) => [.205 + v * .035, .5 - u], matte, .006);
       { const x = surfX(.215, 0) ?? xF; box(.05, .014, 1.0, matte, x - .005, .203, 0); }
       for (const z0 of [-.3, .08]) { const yA = gTop(.69) + .016, yB = gTop(.47) + .024; seg([.69, yA, z0], [.47, yB, z0 + .3], L => new T.BoxGeometry(.012, L, .008), matte); sph(.014, matte, .69, yA, z0); }
 
-      // ---------- rear: tall corner tail lights, black strip with badge, plate,
+      // ---------- rear: tall corner tail lights, black strip, plate,
       // diffuser with red reflector line and twin round chrome tips
       for (const s of [1, -1]) {
         fd(6, 10, (u, v) => [.705 + v * .225, s * (.385 + .19 * u)], tailM, .006, false);
@@ -1213,7 +1212,6 @@ function buildModel(st, color, acc) {
         box(.004, .006, .02, ledM, (surfX(.84, s * .045, false) ?? xR) - .005, .84, s * .045);
       }
       fd(12, 2, (u, v) => [.895 + v * .037, -.36 + .72 * u], gloss, .005, false);
-      onN(new T.Mesh(new T.BoxGeometry(.035, .006, .08), badgeM), .913, 0, false, .008);
       fd(6, 4, (u, v) => [.7 + v * .135, -.1 + .2 * u], matte, .004, false);
       fd(6, 5, (u, v) => [.712 + v * .11, -.06 + .12 * u], plateR, .007, false);
       const rg = pts => tube(pts.map(([y, z]) => new T.Vector3((surfX(y, z, false) ?? xR) - .002, y, z)), .0035, gapM);
@@ -1538,6 +1536,7 @@ function drawOfficialFuel() {
     const icon = pr ? L.divIcon({ className: '', html: `<div class="ppin ${pr <= cheap ? 'low' : ''}">${euro(pr).slice(0, 4)}</div>`, iconSize: [0, 0] }) : fuelIcon;
     L.marker([d.la, d.lo], { icon, title }).bindPopup(() => `<div class="pop"><h3>${esc(title)}</h3><p>${esc(d.a)}, ${esc(d.c)}</p>
       <p>Benzina self <b>${euro(d.bs)}</b> · servito ${euro(d.bv)}<br>Gasolio self <b>${euro(d.gs)}</b> · servito ${euro(d.gv)}</p>
+      <p class="note">Fonte: <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti" target="_blank" rel="noopener">MIMIT – Osservaprezzi carburanti</a>, dati del ${esc(AUTO.estrazione.split('-').reverse().join('/'))}</p>
       <div class="acts"><button class="btn2" data-act="to" data-ll="${d.la},${d.lo}" data-name="${esc(title + ', ' + d.c)}">Portami qui</button></div></div>`).addTo(fuelLayer);
   }
 }
