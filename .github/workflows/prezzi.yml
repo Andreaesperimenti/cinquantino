@@ -1,0 +1,28 @@
+name: Prezzi carburanti
+
+on:
+  schedule:
+    - cron: '30 7 * * *'   # ogni giorno, dopo la pubblicazione dei prezzi delle 8
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scarica i prezzi ufficiali MIMIT
+        run: python3 tools/prezzi.py
+      - name: Pubblica se cambiati
+        run: |
+          if git diff --quiet prezzi.json; then echo "Nessuna novità"; exit 0; fi
+          git config user.name "cinquantino-bot"
+          git config user.email "cinquantino-bot@users.noreply.github.com"
+          git add prezzi.json
+          git commit -m "Prezzi carburanti aggiornati"
+          git push
