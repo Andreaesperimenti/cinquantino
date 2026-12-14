@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinquantino – Mappa 50cc Forlì-Cesena</title>
 <meta name="description" content="Navigatore per ciclomotori 50cc e microcar nella provincia di Forlì-Cesena: percorsi senza autostrade e superstrade, guida vocale, parcheggi moto, distributori con prezzi ufficiali, consumi, sicurezza e modalità Esplora.">
+<meta name="theme-color" content="#8e1b3a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,19 +16,19 @@
 <style>
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#14171c);
-  --panel:light-dark(rgba(255,255,255,.96),rgba(22,25,31,.96));
-  --ink:light-dark(#12151a,#eef1f5);
-  --mute:light-dark(#5d6672,#9aa4b1);
-  --line:light-dark(#e6e9ee,#2a3039);
-  --soft:light-dark(#f3f5f8,#1d2128);
-  --brand:#2f6bff;
+  --bg:light-dark(#fffaf3,#1b0e12);
+  --panel:light-dark(rgba(255,250,243,.96),rgba(30,17,21,.96));
+  --ink:light-dark(#2a1418,#f6ece6);
+  --mute:light-dark(#7a6266,#b9a3a6);
+  --line:light-dark(#efe2d6,#3a2228);
+  --soft:light-dark(#f7ece0,#26151a);
+  --brand:light-dark(#8e1b3a,#c9416a);
   --brand-ink:#ffffff;
-  --ban:#e0263f;
-  --park:#ffc21a;
-  --mine:#8a5cff;
+  --ban:#e8412a;
+  --park:#f2b134;
+  --mine:#b5367a;
   --ok:#14a06b;
-  --shadow:0 10px 40px rgba(10,20,40,.18),0 2px 8px rgba(10,20,40,.08);
+  --shadow:0 10px 40px rgba(42,20,24,.18),0 2px 8px rgba(42,20,24,.08);
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -111,7 +112,7 @@ ol.steps{list-style:none;margin:0;padding:0}
 
 .plist{display:grid;gap:8px}
 .pk{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
-.pk .p{width:34px;height:34px;flex:none;border-radius:10px;background:var(--park);color:#1a1400;font-weight:800;display:grid;place-items:center}
+.pk .p{width:34px;height:34px;flex:none;border-radius:10px;background:var(--park);color:#3a2200;font-weight:800;display:grid;place-items:center}
 .pk .p.m{background:var(--mine);color:#fff}
 .pk .t{flex:1}
 .pk b{display:block;font-size:14px}
@@ -154,7 +155,7 @@ ol.steps{list-style:none;margin:0;padding:0}
 .dlg h3{margin:0 0 8px;font-size:18px}
 .dlg p{margin:0 0 12px;color:var(--mute);font-size:14px}
 .dlg textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
-.pin.fuel{background:#1f2937;color:#fff}
+.pin.fuel{background:#2a1418;color:#fff}
 .garage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding:14px;border-radius:18px;background:var(--soft)}
 .shot{width:76px;height:76px;border-radius:50%;background:var(--bg) center/cover no-repeat;border:3px solid var(--brand);display:grid;place-items:center;color:var(--mute);cursor:pointer;position:relative;overflow:hidden}
 .shot input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -171,23 +172,23 @@ body.explore #hud{display:block}
 body.explore #panel{display:none}
 body.explore #nav{top:auto;bottom:16px}
 #hud .top{display:flex;align-items:center;gap:12px}
-#hud .lvl{width:46px;height:46px;flex:none;border-radius:14px;background:linear-gradient(135deg,#ff5e62,#ff9f1a);display:grid;place-items:center;font-weight:800;font-size:20px}
+#hud .lvl{width:46px;height:46px;flex:none;border-radius:14px;background:linear-gradient(135deg,#8e1b3a,#f2b134);display:grid;place-items:center;font-weight:800;font-size:20px}
 #hud .rank{font-weight:800;font-size:16px;line-height:1.1}
 #hud .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
-#hud .bar i{display:block;height:100%;background:linear-gradient(90deg,#2ee6c5,#2f6bff);border-radius:4px}
+#hud .bar i{display:block;height:100%;background:linear-gradient(90deg,#f2b134,#c9416a);border-radius:4px}
 #hud .stats{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap}
 #hud .stats b{display:block;font-size:18px}
 #hud .stats span{opacity:.7;font-size:12px}
 #hud .mis{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);display:flex;gap:10px;align-items:center}
 #hud .mis div{flex:1}
 #hud .mis small{display:block;opacity:.7;font-size:12px}
-#hud button{height:40px;padding:0 12px;border-radius:12px;border:0;background:#2ee6c5;color:#06201b;font-weight:800}
+#hud button{height:40px;padding:0 12px;border-radius:12px;border:0;background:#f2b134;color:#2a1418;font-weight:800}
 #hud button.g{background:rgba(255,255,255,.14);color:#fff}
 #hud .row2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .poi{width:30px;height:30px;transform:rotate(45deg);border-radius:8px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .poi b{transform:rotate(-45deg);font:800 14px/1 "Plus Jakarta Sans",sans-serif;color:#fff}
-.poi.q{background:#ff5e62}
-.poi.ok{background:#2ee6c5}.poi.ok b{color:#06201b}
+.poi.q{background:#c9416a}
+.poi.ok{background:#f2b134}.poi.ok b{color:#2a1418}
 .poi.m{background:#ff9f1a;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,159,26,.25)}}
 @media (max-width:720px){#hud{top:12px;left:12px;right:68px;width:auto;transform:none}}
@@ -232,14 +233,14 @@ body:not(.game) #lExp{display:none}
 .ckl{padding-bottom:10px}
 .nums small{display:block;color:var(--mute);font-size:12px;margin-top:4px;min-height:16px}
 .nums small button{border:0;background:none;color:var(--brand);font:inherit;font-weight:600;padding:0;cursor:pointer;text-decoration:underline}
-.ppin{padding:4px 8px;border-radius:10px;background:#1f2937;color:#fff;font:700 12px/1.2 "Plus Jakarta Sans",sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;transform:translate(-50%,-100%)}
+.ppin{padding:4px 8px;border-radius:10px;background:#2a1418;color:#fff;font:700 12px/1.2 "Plus Jakarta Sans",sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;transform:translate(-50%,-100%)}
 .ppin.low{background:var(--ok)}
 #toast{position:fixed;z-index:1200;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);display:none;max-width:calc(100% - 32px)}
 #toast.on{display:block}
 
 .pin{width:30px;height:30px;border-radius:10px 10px 10px 2px;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.35);border:2px solid #fff}
 .pin b{transform:rotate(45deg);font:800 14px/1 "Plus Jakarta Sans",sans-serif}
-.pin.park{background:var(--park);color:#1a1400}
+.pin.park{background:var(--park);color:#3a2200}
 .pin.mine{background:var(--mine);color:#fff}
 .end{width:22px;height:22px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .end.a{background:var(--ok)}.end.b{background:var(--ban)}
@@ -352,7 +353,7 @@ body:not(.game) #lExp{display:none}
   <button class="fab" id="lBan" aria-pressed="true"><span class="sw" style="background:repeating-linear-gradient(135deg,var(--ban) 0 4px,#fff 4px 6px)"></span><span class="lb">Strade vietate</span></button>
   <button class="fab" id="lPark" aria-pressed="true"><span class="sw" style="background:var(--park)"></span><span class="lb">Parcheggi</span></button>
   <button class="fab" id="lPed" aria-pressed="true"><span class="sw" style="background:#ff9f1a"></span><span class="lb">Pedonali e ZTL</span></button>
-  <button class="fab" id="lFuel" aria-pressed="false"><span class="sw" style="background:#1f2937"></span><span class="lb">Distributori</span></button>
+  <button class="fab" id="lFuel" aria-pressed="false"><span class="sw" style="background:#2a1418"></span><span class="lb">Distributori</span></button>
   <button class="fab" id="lExp" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span class="lb">Esplora</span></button>
   <button class="fab" id="lMe" aria-label="Centra sulla mia posizione"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3L3 10.5l7.5 3 3 7.5z"/></svg></button>
 </div>
@@ -474,7 +475,7 @@ new MutationObserver(setTiles).observe(document.documentElement, { attributes: t
 map.createPane('outline').style.zIndex = 350;
 map.createPane('ban').style.zIndex = 420;
 map.createPane('route').style.zIndex = 430;
-L.polygon(D.outline, { pane: 'outline', color: '#2f6bff', weight: 2, dashArray: '2 6', fillColor: '#2f6bff', fillOpacity: .035, interactive: false }).addTo(map);
+L.polygon(D.outline, { pane: 'outline', color: '#8e1b3a', weight: 2, dashArray: '2 6', fillColor: '#8e1b3a', fillOpacity: .035, interactive: false }).addTo(map);
 const outside = L.polygon([[[80, -180], [80, 180], [-80, 180], [-80, -180]], D.outline], { pane: 'outline', stroke: false, fillColor: '#0b1220', fillOpacity: .12, interactive: false }).addTo(map);
 
 const lineR = L.canvas({ pane: 'ban', padding: 0.5 });
@@ -482,7 +483,7 @@ const banLayer = L.layerGroup().addTo(map);
 for (const r of D.banned) {
   const label = (r.r ? r.r + (r.r === 'SS3bis' ? ' (E45)' : r.r === 'SS726' ? ' (Secante)' : '') : (r.n || 'Strada a scorrimento veloce'));
   L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#fff', weight: 7, opacity: .9, interactive: false }).addTo(banLayer);
-  L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#e0263f', weight: 4, dashArray: r.tu ? '3 8' : '10 7', opacity: r.tu ? .6 : .95 })
+  L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#e8412a', weight: 4, dashArray: r.tu ? '3 8' : '10 7', opacity: r.tu ? .6 : .95 })
     .bindTooltip(`⛔ ${esc(label)} · vietata ai 50cc`, { sticky: true }).addTo(banLayer);
 }
 
@@ -566,7 +567,7 @@ function remember(pt) {
   recent = [pt, ...recent.filter(r => r.name !== pt.name)].slice(0, 6);
   store.set('recent', recent);
 }
-const starSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#ffb000"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+const starSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#f2b134"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 const clockSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function drawFavs() {
   $('#favs').innerHTML = favs.map((f, i) => `<span class="fav"><button type="button" data-fav="${i}" title="Vai a ${esc(f.label)}">${starSvg}${esc(f.label)}</button><button type="button" data-unfav="${i}" aria-label="Rimuovi ${esc(f.label)} dai preferiti">×</button></span>`).join('');
@@ -705,7 +706,7 @@ function veh() {
 }
 function showVeh() {
   const v = veh();
-  $('#vehColor').value = store.get('vehColor', '#2f6bff');
+  $('#vehColor').value = store.get('vehColor', '#8e1b3a');
   if (V3.ready && V3.kind !== (v.micro ? 'car' : 'scooter')) rebuildV3();
   $('#veh').value = v.key; $('#cons').value = v.aut; $('#price').value = v.price;
   $('#consL').textContent = `Autonomia (km/${v.unit})`; $('#priceL').textContent = `Prezzo ${v.f === 'diesel' ? 'gasolio' : v.f === 'elettrico' ? 'energia' : 'benzina'} (€/${v.unit})`;
@@ -856,7 +857,7 @@ function rebuildV3() {
   if (!V3.ready) return;
   if (V3.model) { V3.sc.remove(V3.model); V3.model.traverse(o => o.geometry?.dispose()); }
   const v = veh(); V3.kind = v.micro ? 'car' : 'scooter';
-  V3.model = buildModel(V3.kind, store.get('vehColor', '#2f6bff')); V3.sc.add(V3.model);
+  V3.model = buildModel(V3.kind, store.get('vehColor', '#8e1b3a')); V3.sc.add(V3.model);
   const c = document.createElement('canvas'); c.width = c.height = 160; renderV3(c, 60, 'map'); V3.still = c.toDataURL('image/png');
   refreshMe(); V3.dirty = true;
 }
@@ -931,11 +932,11 @@ function drawRoute(fit) {
   routeLayer.clearLayers();
   state.routes.forEach((r, i) => {
     if (i === state.sel) return;
-    L.polyline(r.shape, { pane: 'route', color: '#7d8ba6', weight: 6, opacity: .55 }).on('click', () => { state.sel = i; drawRoute(); }).addTo(routeLayer).bindTooltip('Alternativa · ' + fmtMin(r.t.summary.time));
+    L.polyline(r.shape, { pane: 'route', color: '#a8918f', weight: 6, opacity: .6 }).on('click', () => { state.sel = i; drawRoute(); }).addTo(routeLayer).bindTooltip('Alternativa · ' + fmtMin(r.t.summary.time));
   });
   const r = state.routes[state.sel];
-  L.polyline(r.shape, { pane: 'route', color: '#0b2a7a', weight: 10, opacity: .9, interactive: false }).addTo(routeLayer);
-  L.polyline(r.shape, { pane: 'route', color: '#2f6bff', weight: 6, interactive: false }).addTo(routeLayer);
+  L.polyline(r.shape, { pane: 'route', color: '#f2b134', weight: 10, opacity: .95, interactive: false }).addTo(routeLayer);
+  L.polyline(r.shape, { pane: 'route', color: '#8e1b3a', weight: 6, interactive: false }).addTo(routeLayer);
   if (fit) map.fitBounds(L.latLngBounds(r.shape), { paddingTopLeft: [innerWidth > 720 ? 430 : 20, 30], paddingBottomRight: [30, innerWidth > 720 ? 30 : innerHeight * .45] });
 
   const s = r.t.summary;
@@ -949,7 +950,7 @@ function drawRoute(fit) {
   safe.className = 'safe' + (ok ? '' : ' warn');
   safe.innerHTML = ok
     ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${'#14a06b'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><b>Percorso adatto al 50cc.</b> Nessun tratto su autostrade, superstrade o strade vietate ai ciclomotori.</div>`
-    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0263f" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b>Attenzione:</b> circa ${fmtKm(r.ban.m)} vicino a ${esc(r.ban.hits.join(', '))}. Potrebbe essere una complanare: verifica la segnaletica o scegli un'alternativa.</div>`;
+    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8412a" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b>Attenzione:</b> circa ${fmtKm(r.ban.m)} vicino a ${esc(r.ban.hits.join(', '))}. Potrebbe essere una complanare: verifica la segnaletica o scegli un'alternativa.</div>`;
 
   const through = ZTL.filter(z => r.shape.some(q => dist(q, z.c) < z.r));
   $('#ztlBox').innerHTML = through.length ? `<div class="ztl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c46a00" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><div><b>Attraversi il ${esc(through.map(z => z.n).join(' e il '))}.</b> Ci sono ZTL con varchi a telecamera e le regole per i ciclomotori cambiano per zona e orario: controlla i cartelli all'ingresso.${through.some(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r) && !avoidZtl ? '<br><button class="btn2" type="button" id="ztlAvoid">Evita i centri storici</button>' : ''}</div></div>` : '';
@@ -962,7 +963,7 @@ function drawRoute(fit) {
 }
 function arrow(type) {
   const deg = { 9: 45, 10: 90, 11: 135, 12: 180, 13: 180, 14: -135, 15: -90, 16: -45, 18: 45, 19: -45, 20: 45, 21: -45, 23: 20, 24: -20 }[type] ?? 0;
-  if ([4, 5, 6].includes(type)) return '<svg width="18" height="18" viewBox="0 0 24 24" fill="#e0263f"><circle cx="12" cy="10" r="6"/><path d="M12 22l-5-8h10z"/></svg>';
+  if ([4, 5, 6].includes(type)) return '<svg width="18" height="18" viewBox="0 0 24 24" fill="#e8412a"><circle cx="12" cy="10" r="6"/><path d="M12 22l-5-8h10z"/></svg>';
   if ([1, 2, 3].includes(type)) return '<svg width="18" height="18" viewBox="0 0 24 24" fill="#14a06b"><circle cx="12" cy="12" r="7"/></svg>';
   if ([26, 27].includes(type)) return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 7V2M9 2l3-0 3 0"/></svg>';
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${deg}deg)"><path d="M12 20V5M6 11l6-6 6 6"/></svg>`;
