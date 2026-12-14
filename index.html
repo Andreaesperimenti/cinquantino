@@ -689,7 +689,7 @@ for (const k in opts) $(opts[k]).onclick = () => { setOpt(k); if (state.from && 
 const VEH = [
   { g: 'Scooter 50 benzina', f: 'benzina', items: [['Piaggio Liberty 50 (4T)', 2.2, 'liberty', '#ebe9e3'], ['Vespa Primavera 50 (4T)', 2.3, 'vespa', '#9cc9d6'], ['Piaggio Zip 50 (4T)', 2.3, 'zip', '#c62a30'], ['Kymco Agility 50 (4T)', 2.3, 'agility', '#2b2e35'], ['Peugeot Kisbee 50 (4T)', 2.3, 'kisbee', '#f0f0ec'], ['Piaggio Typhoon 50 (2T)', 3.0, 'typhoon', '#f1c232', '#1d1f24'], ['Yamaha Aerox 50 (2T)', 3.2, 'aerox', '#1f4fbf', '#f4f4f4'], ['Aprilia SR 50 (2T)', 3.2, 'sr', '#c4202a', '#17181c'], ['Malaguti Phantom F12 R (2T)', 3.3, 'phantom', '#f1f1ee', '#c8102e'], ['Altro scooter 50 a 4 tempi', 2.3, 'agility', '#8d939b'], ['Altro scooter 50 a 2 tempi', 3.0, 'aerox', '#4a5058', '#d8432f']] },
   { g: 'Scooter 50 elettrici', f: 'elettrico', items: [['Piaggio 1', 4.0, 'p1', '#a7adb4'], ['Vespa Elettrica 45 km/h', 5.0, 'vespa', '#e8e6df', '#2d6fd6'], ['NIU (MQi, UQi)', 3.5, 'niu', '#f2f2ef'], ['Altro scooter elettrico', 4.0, 'p1', '#3d4652']] },
-  { g: 'Microcar diesel', f: 'diesel', items: [['Ligier JS50 Sport Ultimate 2019', 3.2, 'js50', '#f1f1ee', '#121316'], ['Aixam City / Crossline', 3.2, 'cross', '#c7ccd2'], ['Microcar M.Go', 3.3, 'mgo', '#b3242c', '#26292f'], ['Chatenet CH46', 3.4, 'chatenet', '#1e2026', '#d8432f'], ['Altra microcar diesel', 3.3, 'aixam', '#8d939b']] },
+  { g: 'Microcar diesel', f: 'diesel', items: [['Ligier JS50 Sport Ultimate 2019', 3.2, 'js50', '#8e9297', '#101113'], ['Aixam City / Crossline', 3.2, 'cross', '#c7ccd2'], ['Microcar M.Go', 3.3, 'mgo', '#b3242c', '#26292f'], ['Chatenet CH46', 3.4, 'chatenet', '#1e2026', '#d8432f'], ['Altra microcar diesel', 3.3, 'aixam', '#8d939b']] },
   { g: 'Microcar elettriche', f: 'elettrico', items: [['Citroën Ami', 7.5, 'ami', '#8a9098', '#f08a24'], ['Fiat Topolino', 7.5, 'topolino', '#a6d8c8', '#e9dcc0'], ['Aixam e-City', 9.0, 'aixam', '#f0f0ec'], ['Ligier Myli', 6.8, 'ligier', '#f3f3f1', '#1d1f24'], ['Altra microcar elettrica', 8.0, 'mgo', '#5e7db8', '#26292f']] }
 ];
 const CARS = new Set(['js50', 'ligier', 'aixam', 'cross', 'mgo', 'chatenet', 'ami', 'topolino']);
@@ -1033,18 +1033,24 @@ function buildModel(st, color, acc) {
   const hl = (x, y, z, sx = .5, sy = .7, sz = 1.4, r = .09) => { sph(r, lamp, x, y, z, sx, sy, sz); const c = sph(r * 1.12, chrome, x - .015, y, z, sx * .9, sy, sz); };
   const CR = {
     js50() {
-      const xF = 1.335, xR = -1.335, WF = .69, WR = -.965, R = .257, RA = .302, ZW = .59, RC = .1;
-      const roofM = P(acc || 0x121316, .16), gloss = P(0x0b0c0f, .14), matte = M(0x141518, .9), inner = M(0x1b1c1f, .92), gapM = M(0x050506, .9);
+      // Ligier JS50 Sport Ultimate (2018-2020), shaped on Ligier's own press photos
+      const xF = 1.335, xR = -1.335, WF = .69, WR = -.965, R = .257, RA = .302, ZW = .59, RF = .17, RB = .11;
+      const roofM = P(acc || 0x121316, .16), gloss = P(0x0b0c0f, .14), matte = M(0x141518, .9), inner = M(0x1b1c1f, .92), gapM = M(0x050506, .9), blackM = M(0x050505, .9);
       const liner = M(0x08080a, .95); liner.side = T.DoubleSide;
-      const glassT = new T.MeshPhysicalMaterial({ color: 0x0a1119, roughness: .03, metalness: .1, transparent: true, opacity: .6, clearcoat: 1, clearcoatRoughness: .03 });
-      const redM = M(0xd01e2a, .35, .3), mirrorM = M(0xb8c2cc, .04, 1), seatM = M(0x1c1d20, .95), plateLamp = M(0xffffff, .3, 0, 0xffffff);
-      const hexM = new T.MeshStandardMaterial({ map: ctex('hex', 104, 60, (c, w, h) => { c.fillStyle = '#050607'; c.fillRect(0, 0, w, h); c.strokeStyle = '#33373e'; c.lineWidth = 3; const r = 10, dx = r * Math.sqrt(3); for (let row = -1; row < 4; row++) for (let col = -1; col < 8; col++) { const cx = col * dx + (row & 1 ? dx / 2 : 0), cy = row * r * 1.5; c.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.stroke(); } }, [7, 2]), roughness: .55, metalness: .2 });
-      const tailT = ctex('tail', 256, 64, (c, w, h) => { c.fillStyle = '#2c0306'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ff2a2a'; c.lineWidth = 9; c.strokeRect(7, 7, w - 14, h - 14); c.fillStyle = '#ffffff'; c.fillRect(36, 27, w - 72, 10); c.fillStyle = '#ff8a3d'; c.fillRect(16, 22, 12, 20); });
-      const tailM = new T.MeshStandardMaterial({ map: tailT, emissiveMap: tailT, emissive: 0xffffff, emissiveIntensity: .85, roughness: .12 });
-      const drlT = ctex('drl', 64, 8, (c, w, h) => { c.fillStyle = '#16181b'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(5, 0, w - 10, h); }, [16, 1]);
-      const drlM = new T.MeshStandardMaterial({ map: drlT, emissiveMap: drlT, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: .2 });
+      const glassT = new T.MeshPhysicalMaterial({ color: 0x0a1119, roughness: .03, metalness: .1, transparent: true, opacity: .62, clearcoat: 1, clearcoatRoughness: .03 });
+      const coverM = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0, metalness: 0, transparent: true, opacity: .16, clearcoat: 1 });
+      const redM = M(0xd01e2a, .35, .3), redGlow = M(0xc1121f, .3, 0, 0x5a0008), mirrorM = M(0xb8c2cc, .04, 1), seatM = M(0x1c1d20, .95), ledM = M(0xffffff, .2, 0, 0xffffff);
+      const rr = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+      const tm = (t, o) => new T.MeshStandardMaterial(Object.assign({ map: t, transparent: true, alphaTest: .4, roughness: .35 }, o));
+      const slatM = tm(ctex('j19slat', 256, 40, (c, w, h) => { c.fillStyle = '#0a0b0d'; rr(c, 1, 1, w - 2, h - 2, 16); c.fill(); c.fillStyle = '#5a6069'; for (const y of [11, 19, 27]) c.fillRect(16, y, w - 32, 2.5); }), { roughness: .15, metalness: .4 });
+      const lgM = tm(ctex('j19lg', 256, 160, (c, w, h) => { c.fillStyle = '#08090a'; rr(c, 1, 1, w - 2, h - 2, 18); c.fill(); c.fillStyle = '#30343a'; for (let y = 14; y < h - 8; y += 13) c.fillRect(10, y, w - 20, 3); }), { roughness: .5 });
+      const boxM = tm(ctex('j19box', 64, 64, (c, w, h) => { c.fillStyle = '#0b0c0e'; rr(c, 1, 1, w - 2, h - 2, 16); c.fill(); }), { roughness: .3 });
+      const plateF = tm(ctex('j19plate', 256, 64, (c, w, h) => { c.fillStyle = '#f6f6f2'; rr(c, 2, 2, w - 4, h - 4, 8); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#16181b'; c.font = 'italic bold 44px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LIGIER', w / 2, h / 2 + 2); }), { roughness: .4 });
+      const tailT = ctex('j19tail', 64, 128, (c, w, h) => { c.fillStyle = '#7c0710'; rr(c, 3, 3, w - 6, h - 6, 12); c.fill(); c.strokeStyle = '#ff2c2c'; c.lineWidth = 6; c.stroke(); c.fillStyle = '#ff4a4a'; c.fillRect(12, 20, w - 24, 5); c.fillRect(12, 34, w - 24, 5); c.fillStyle = '#f4f4f4'; rr(c, 13, 62, w - 26, 26, 4); c.fill(); });
+      const tailM = new T.MeshStandardMaterial({ map: tailT, emissiveMap: tailT, emissive: 0xffffff, emissiveIntensity: .8, roughness: .12, transparent: true, alphaTest: .4 });
+      const headM = new T.MeshStandardMaterial({ map: ctex('j19head', 256, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#eef1f4'); gr.addColorStop(.55, '#8e97a1'); gr.addColorStop(1, '#2a2e34'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(20,22,26,.55)'; for (let x = 10; x < w; x += 22) c.fillRect(x, 0, 2, h); }), metalness: .85, roughness: .2 });
       const badgeM = new T.MeshStandardMaterial({ map: ctex('badge', 128, 56, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f4f6f8'); gr.addColorStop(.5, '#8f969d'); gr.addColorStop(1, '#e8ebee'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#121316'; c.fillRect(6, 6, w - 12, h - 12); for (const sg of [-1, 1]) { c.save(); c.translate(w / 2 + sg * 14, h / 2); c.rotate(sg * .32); for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) { c.fillStyle = (a + b) & 1 ? '#f2f2f2' : '#9aa0a6'; c.fillRect(-18 + a * 6, -12 + b * 6, 6, 6); } c.restore(); } }), metalness: .6, roughness: .28 });
-      const plateM2 = new T.MeshStandardMaterial({ map: ctex('plate', 128, 112, (c, w, h) => { c.fillStyle = '#f7f7f2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#121212'; c.lineWidth = 5; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#121212'; c.font = 'bold 42px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('X5', w / 2, 50); c.fillText('0FC', w / 2, 96); }), roughness: .5 });
+      const plateR = new T.MeshStandardMaterial({ map: ctex('plate', 128, 112, (c, w, h) => { c.fillStyle = '#f7f7f2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#121212'; c.lineWidth = 5; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#121212'; c.font = 'bold 42px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('X5', w / 2, 50); c.fillText('0FC', w / 2, 96); }), roughness: .5 });
       const scrT = ctex('screen', 128, 64, (c, w, h) => { c.fillStyle = '#06101f'; c.fillRect(0, 0, w, h); c.fillStyle = '#69b8ff'; c.font = 'bold 30px Arial, sans-serif'; c.fillText('45', 12, 42); c.fillStyle = '#244a7c'; for (let i = 0; i < 6; i++) c.fillRect(66, 10 + i * 8, 48 - i * 6, 4); });
       const scrM = new T.MeshStandardMaterial({ map: scrT, emissiveMap: scrT, emissive: 0xffffff, emissiveIntensity: .8 });
 
@@ -1083,111 +1089,141 @@ function buildModel(st, color, acc) {
       const tube = (pts, r, mat, k = 6) => add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), Math.max(8, pts.length * k), r, 8, false), mat));
       const seg = (a, b, geo, mat, par = g) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), m = new T.Mesh(geo(d.length()), mat); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); par.add(m); return m; };
 
-      // ---------- body: lofted shell with real wheel arches
-      const belt = x => .875 + (.72 - x) * .03;
-      const endR = x => { const df = x - (xF - RC), dr = (xR + RC) - x; return (df > 0 ? RC - Math.sqrt(Math.max(0, RC * RC - df * df)) : 0) + (dr > 0 ? RC - Math.sqrt(Math.max(0, RC * RC - dr * dr)) : 0); };
-      const bodyW = x => .652 + .02 * sm(WF - .42, WF - .12, x) * (1 - sm(WF + .12, WF + .42, x)) + .03 * sm(WR - .45, WR - .1, x) * (1 - sm(WR + .1, WR + .45, x)) - .055 * sm(.98, xF, x) ** 2 - .035 * sm(-1.1, xR, x) ** 2 - endR(x);
-      const topY = x => x > .72 ? .875 - (Math.min(x, 1.29) - .72) * .18 - (x > 1.29 ? ((x - 1.29) / .045) ** 2 * .03 : 0) : belt(x) - (x < xR + .03 ? ((xR + .03 - x) / .03) ** 2 * .025 : 0);
+      // ---------- body: short sloping bonnet, round nose, real wheel arches
+      const belt = x => .885 + (.72 - x) * .03;
+      const endR = x => { const df = x - (xF - RF), dr = (xR + RB) - x; return (df > 0 ? RF - Math.sqrt(Math.max(0, RF * RF - df * df)) : 0) + (dr > 0 ? RB - Math.sqrt(Math.max(0, RB * RB - dr * dr)) : 0); };
+      const bodyW = x => .652 + .022 * sm(WF - .42, WF - .12, x) * (1 - sm(WF + .12, WF + .42, x)) + .032 * sm(WR - .45, WR - .1, x) * (1 - sm(WR + .1, WR + .45, x)) - .04 * sm(.95, xF, x) ** 2 - .035 * sm(-1.1, xR, x) ** 2 - endR(x);
+      const hood = x => .885 - (x - .72) * .39 - (x > 1.1 ? .14 * (1 - Math.sqrt(Math.max(0, 1 - ((x - 1.1) / (xF - 1.1)) ** 2))) : 0);
+      const topY = x => x > .72 ? hood(x) : belt(x) - (x < xR + .03 ? ((xR + .03 - x) / .03) ** 2 * .025 : 0);
       const arch = (x, wx) => { const d = Math.abs(x - wx); return d < RA ? R + Math.sqrt(RA * RA - d * d) : 0; };
       const botY = x => Math.max(x > WF + RA ? .15 + (x - WF - RA) * .06 + (x > 1.27 ? ((x - 1.27) / .065) ** 2 * .03 : 0) : x < WR - RA ? .16 + (WR - RA - x) * .1 + (x < -1.29 ? ((-1.29 - x) / .045) ** 2 * .03 : 0) : .135, arch(x, WF), arch(x, WR));
       const prm = x => { const k = sm(.68, .85, x), w = bodyW(x); return { yb: botY(x), yt: topY(x), wb: w - .01, wt: w - .03 - .02 * k, rb: .035, rt: .045 + .05 * k, cr: .025 * k }; };
+      const bsec = x => { const p = prm(x); return sec(p.yb, p.yt, p.wb, p.wt, p.rb, p.rt, p.cr, .012); };
       const sideZ = (x, y) => { const p = prm(x), f = Math.min(1, Math.max(0, (y - p.yb - p.rb) / Math.max(.01, p.yt - p.rt - p.yb - p.rb))); return p.wb + (p.wt - p.wb) * f + .012 * Math.sin(f * Math.PI); };
-      const qF = y => .16 * sp(y - .42) + .1 * sp(.42 - y), qR = y => .08 * sp(y - .55);
-      const warp = (x, y) => x - sm(1.15, xF, x) * qF(y) + sm(-1.18, xR, x) * qR(y);
-      const fx = y => xF - qF(y), rx = y => xR + qR(y);
+      const onSide = (pts, s, off = .0025) => pts.map(([x, y]) => new T.Vector3(x, y, s * (sideZ(x, y) + off)));
+      const qF = y => .2 * sp(.26 - y) + .02 * sp(y - .3), qR = y => .08 * sp(y - .55);
+      const warp = (x, y) => x - sm(1.2, xF, x) * qF(y) + sm(-1.18, xR, x) * qR(y);
       const XS = new Set();
-      for (let x = xR + RC; x < xF - RC; x += .03) XS.add(x);
-      for (let k = 0; k <= 12; k++) { const s = Math.sin(k / 12 * Math.PI / 2); XS.add(xF - RC + RC * s); XS.add(xR + RC - RC * s); }
+      for (let x = xR + RB; x < 1.0; x += .03) XS.add(x);
+      for (let x = 1.0; x < xF - RF; x += .015) XS.add(x);
+      for (let k = 0; k <= 18; k++) XS.add(xF - RF + RF * Math.sin(k / 18 * Math.PI / 2));
+      for (let k = 0; k <= 12; k++) XS.add(xR + RB - RB * Math.sin(k / 12 * Math.PI / 2));
       for (const wx of [WF, WR]) { XS.add(wx - RA - .0008); XS.add(wx + RA + .0008); for (let k = 0; k <= 30; k++) XS.add(wx - RA * Math.cos(k / 30 * Math.PI) * .9985); }
-      loft([...XS].sort((a, b) => a - b), x => { const p = prm(x); return sec(p.yb, p.yt, p.wb, p.wt, p.rb, p.rt, p.cr, .012); }, paint, warp);
+      loft([...XS].sort((a, b) => a - b), bsec, paint, warp);
 
-      // ---------- greenhouse (glass), black roof, pillars
-      const gTop = x => { if (x > .16) { const t = (.705 - x) / .545; return .878 + .427 * (t + .1 * t * (1 - t)); } return x > -1.04 ? 1.305 + .006 * Math.sin((x + 1.04) / 1.2 * Math.PI) : 1.305 - ((-1.04 - x) / .2) ** 2 * .042; };
+      // ---------- parts that follow the curved body (lights, grilles, plates)
+      const inPoly = (Q, z, y) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [zi, yi] = Q[i], [zj, yj] = Q[j]; if ((yi > y) !== (yj > y) && z < (zj - zi) * (y - yi) / (yj - yi) + zi) c = !c; } return c; };
+      const SXC = TEXC.$sx || (TEXC.$sx = new Map());
+      const surfX = (y, z, front = true) => {
+        const key = (front ? 'f' : 'r') + y.toFixed(4) + ',' + z.toFixed(4);
+        if (SXC.has(key)) return SXC.get(key);
+        let a = front ? (y > .6 ? .8 : 1.0) : (y < .56 ? -1.275 : -1.0), b = front ? xF : xR, r = null;
+        if (inPoly(bsec(a), z, y)) { for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (inPoly(bsec(m), z, y)) a = m; else b = m; } r = warp(a, y); }
+        SXC.set(key, r); return r;
+      };
+      const grid = (nu, nv, f, mat, out, off) => {
+        const P0 = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) P0.push(f(i / nu, j / nv));
+        let last = P0.find(p => p) || [0, 0, 0]; const pos = [], uv = [], idx = [], N = P0.length;
+        P0.forEach((p, k) => { last = p || last; pos.push(last[0], last[1], last[2]); uv.push(Math.floor(k / (nv + 1)) / nu, (k % (nv + 1)) / nv); });
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+        let nr = geo.attributes.normal, d = 0; for (let k = 0; k < N; k++) d += nr.getX(k) * out[0] + nr.getY(k) * out[1] + nr.getZ(k) * out[2];
+        if (d < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } geo.setIndex(idx); geo.computeVertexNormals(); nr = geo.attributes.normal; }
+        const pa = geo.attributes.position; for (let k = 0; k < N; k++) pa.setXYZ(k, pa.getX(k) + nr.getX(k) * off, pa.getY(k) + nr.getY(k) * off, pa.getZ(k) + nr.getZ(k) * off);
+        return add(new T.Mesh(geo, mat));
+      };
+      const fd = (nu, nv, fn, mat, off, front = true) => grid(nu, nv, (u, v) => { const [y, z] = fn(u, v), x = surfX(y, z, front); return x === null ? null : [x, y, z]; }, mat, [front ? 1 : -1, 0, 0], off);
+      const onN = (m, y, z, front, out) => { const e = .004, sg = front ? 1 : -1, X = (a, b) => surfX(a, b, front), x = X(y, z); if (x === null) return m; const n = new T.Vector3(sg * 2 * e, -sg * ((X(y + e, z) ?? x) - (X(y - e, z) ?? x)), -sg * ((X(y, z + e) ?? x) - (X(y, z - e) ?? x))).normalize(); m.position.set(x, y, z).addScaledVector(n, out); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), n); g.add(m); return m; };
+
+      // ---------- greenhouse: glass, black roof and A-pillars, body-colour fin pillar
+      const gTop = x => { if (x > .16) { const t = (.705 - x) / .545; return .885 + .42 * (t + .1 * t * (1 - t)); } return x > -1.04 ? 1.305 + .006 * Math.sin((x + 1.04) / 1.2 * Math.PI) : 1.305 - ((-1.04 - x) / .2) ** 2 * .042; };
       const gp = x => { const yb = belt(Math.min(x, .72)) - .012, yt = Math.max(yb + .006, gTop(x)), w = bodyW(x) - .045; return { yb, yt, w, wt: w - Math.min(.095, (yt - yb) * .22), rt: Math.min(.075, (yt - yb) * .6) }; };
+      const gsec = x => { const p = gp(x); return sec(p.yb, p.yt, p.w, p.wt, .004, .075, .018, .004); };
       const gWarp = (x, y) => x + sm(-1.0, -1.245, x) * Math.max(0, y - .9) * .2;
       const GX = []; for (let x = -1.245; x < .7; x += .025) GX.push(x); GX.push(.705);
-      loft(GX, x => { const p = gp(x); return sec(p.yb, p.yt, p.w, p.wt, .004, .075, .018, .004); }, glassT, gWarp);
+      loft(GX, gsec, glassT, gWarp);
       loft(GX.filter(x => x < .17).concat([.175]), x => { const p = gp(x); return sec(p.yt - .05, p.yt + .03, p.wt + .007, p.wt + .002, .004, .085, .024); }, roofM, gWarp);
       loft(GX.filter(x => x <= -.96), x => { const p = gp(x); return sec(p.yb + .004, p.yt - .056, p.w + .005, p.wt + .005, .004, .05, 0, .004); }, roofM, gWarp);
+      const glassZ = (x, y) => { const Pp = gsec(x); let zm = 0; for (let i = 0, j = Pp.length - 1; i < Pp.length; j = i++) { const [zi, yi] = Pp[i], [zj, yj] = Pp[j]; if ((yi > y) !== (yj > y)) zm = Math.max(zm, zi + (zj - zi) * (y - yi) / (yj - yi)); } return zm; };
       for (const s of [1, -1]) {
         const ap = []; for (let x = .69; x > .12; x -= .045) { const p = gp(x); ap.push(new T.Vector3(x, p.yt - p.rt * .29, s * (p.wt - p.rt * .29 + .011))); }
         tube(ap, .028, roofM);
-        const pb = gp(-.47); seg([-.47, pb.yb + .012, s * (pb.w + .004)], [-.47, pb.yt - .035, s * (pb.wt + .006)], L => new T.BoxGeometry(.075, L, .014), roofM);
         const bl = []; for (let x = .66; x > -.97; x -= .12) bl.push(new T.Vector3(x, belt(x) + .002, s * (gp(x).w + .004)));
         tube(bl, .006, matte);
+        grid(6, 4, (u, v) => { const x = -.465 - v * (.25 - .16 * u), p = gp(x), y = p.yb + .003 + u * (p.yt - .05 - p.yb); return [x, y, s * glassZ(x, y)]; }, paint, [0, 0, s], .005);
       }
-      { const fin = sph(.075, roofM, -1.0, 1.36, 0, 1, .38, .3); }
+      sph(.075, roofM, -1.0, 1.36, 0, 1, .38, .3);
       { const spl = box(.27, .03, 1.02, roofM, -1.21, 1.31); spl.rotation.z = .19; for (const s of [1, -1]) { const ep = box(.22, .09, .016, roofM, -1.25, 1.272, s * .5); ep.rotation.z = .19; } const bl3 = box(.012, .014, .3, red, -1.338, 1.276); bl3.rotation.z = .19; }
 
-      // ---------- arches, underbody, sills
+      // ---------- arches, underbody, sills with red pinstripe, doors, mirrors
       for (const wx of [WF, WR]) {
         const ln = add(new T.Mesh(new T.CylinderGeometry(RA - .004, RA - .004, 1.28, 32, 1, true, Math.PI / 2, Math.PI), liner), wx, R, 0); ln.rotation.x = Math.PI / 2;
         box(.12, .07, 1.0, liner, wx, R, 0);
         for (const s of [1, -1]) add(new T.Mesh(new T.TorusGeometry(RA + .004, .011, 8, 40, Math.PI), paint), wx, R, s * (bodyW(wx) - .014));
       }
       box(2.3, .06, 1.0, liner, -.14, .17, 0);
-      const onSide = (pts, s, off = .0025) => pts.map(([x, y]) => new T.Vector3(x, y, s * (sideZ(x, y) + off)));
       for (const s of [1, -1]) {
-        box(1.0, .085, .03, matte, -.14, .19, s * (sideZ(-.14, .2) + .006));
-        tube(onSide([[.5, .215], [.5, .45], [.505, .62], [.53, .76], [.575, .862]], s), .0035, gapM);
-        tube(onSide([[-.47, .215], [-.47, .6], [-.47, .9]], s), .0035, gapM);
+        const zs = sideZ(-.137, .2);
+        box(1.05, .085, .03, matte, -.137, .19, s * (zs + .006));
+        box(1.04, .008, .006, redM, -.137, .153, s * (zs + .021));
+        tube(onSide([[.5, .215], [.5, .45], [.505, .62], [.53, .76], [.575, .87]], s), .0035, gapM);
+        tube(onSide([[-.47, .215], [-.47, .6], [-.47, .91]], s), .0035, gapM);
         tube(onSide([[-.47, .215], [0, .212], [.5, .215]], s), .0035, gapM);
-        rbox(.13, .03, .024, gloss, -.33, .775, s * (sideZ(-.33, .775) + .008), .01);
-        box(.08, .014, .004, redM, .44, .7, s * (sideZ(.44, .7) + .002));
-        // mirror
+        rbox(.13, .03, .024, gloss, -.33, .785, s * (sideZ(-.33, .785) + .008), .01);
+        const zb = sideZ(.8, .74);
+        box(.07, .024, .006, chrome, .8, .74, s * (zb + .002)); box(.058, .015, .006, redM, .8, .74, s * (zb + .005));
         const bz = sideZ(.6, .86), hz = bz + .13;
         seg([.6, .9, s * bz], [.57, .955, s * (hz - .05)], L => new T.BoxGeometry(.05, L, .025), roofM);
-        const mh = sph(.07, roofM, .55, .97, s * hz, .85, .62, 1.3);
+        sph(.07, roofM, .55, .97, s * hz, .85, .62, 1.3);
         sph(.06, mirrorM, .518, .97, s * hz, .25, .55, 1.15);
-        box(.02, .01, .1, orange, .58, .935, s * hz);
       }
-      { const z = -(sideZ(-1.06, .78) + .002); cylZ(.045, .006, paint, -1.06, .78, z); add(new T.Mesh(new T.TorusGeometry(.046, .0028, 6, 28), gapM), -1.06, .78, z - .002); }
+      { const z = -(sideZ(-.62, .72) + .002); cylZ(.042, .006, paint, -.62, .72, z); add(new T.Mesh(new T.TorusGeometry(.043, .003, 6, 28), gapM), -.62, .72, z - .002); }
 
-      // ---------- front (JS50 Sport Ultimate 2019): swept-back headlights, slim upper grille, honeycomb bumper, fog lamps
-      const fpatch = (yb, yt, hw, mat, d = .008, r = .012) => loft([xF - .03, xF + d], () => sec(yb, yt, hw, hw, r, r), mat, warp);
-      const lampM = new T.MeshPhysicalMaterial({ color: 0x30343b, metalness: 1, roughness: .12, clearcoat: 1, clearcoatRoughness: .02 });
-      const sweep = (pts, r, mat, sy, taper) => {
-        const y0 = pts[0][1], curve = new T.CatmullRomCurve3(pts.map(([x, y, z]) => new T.Vector3(x, (y - y0) / sy, z))), N = 40, RS = 12;
-        const geo = new T.TubeGeometry(curve, N, r, RS, false), pa = geo.attributes.position;
-        for (let i = 0; i <= N; i++) { const c = curve.getPointAt(i / N), f = taper(i / N); for (let j = 0; j <= RS; j++) { const k = i * (RS + 1) + j; pa.setXYZ(k, c.x + (pa.getX(k) - c.x) * f, c.y + (pa.getY(k) - c.y) * f, c.z + (pa.getZ(k) - c.z) * f); } }
-        geo.computeVertexNormals(); const m = add(new T.Mesh(geo, mat), 0, y0, 0); m.scale.y = sy; return m;
-      };
-      fpatch(.598, .66, .26, gloss, .009, .02);
-      const LP = [[fx(.64) - .03, .64, .25, 1, 0], [fx(.645) - .028, .645, .36, 1, 0], [warp(xF - .03, .652) - .02, .652, sideZ(xF - .03, .652) - .035, .7, .7], [xF - .14, .675, sideZ(xF - .14, .675) - .03, 0, 1], [xF - .27, .7, sideZ(xF - .27, .7) - .028, 0, 1], [xF - .4, .725, sideZ(xF - .4, .725) - .026, 0, 1]];
+      // ---------- front: swept headlights with projector and LED line, slim upper grille,
+      // LIGIER plate, big slatted lower grille, round fog lamps with LED strips, black lip
+      const hl = u => ({ y: .668 + .06 * u ** 1.4, z: .245 + .315 * u, h: .05 * (.55 + .55 * u) * Math.sin(Math.PI * (.03 + .94 * u)) ** .45 });
       for (const s of [1, -1]) {
-        sweep(LP.map(([x, y, z]) => [x, y, s * z]), .058, lampM, .8, t => 1 - .55 * t * t);
-        sph(.058, lampM, LP[0][0], .64, s * .25, 1, .8, .45);
-        sweep(LP.map(([x, y, z, a, b], i) => { const f = 1 - .55 * (i / 5) ** 2; return [x + a * .046 * f, y + .028 * f, s * (z + b * .046 * f)]; }), .008, drlM, 1, () => 1);
-        for (const z of [.3, .38]) { cylX(.024, .02, chrome, fx(.636) + .03, .636, s * z); cylX(.016, .024, lamp, fx(.636) + .032, .636, s * z); }
-        cylX(.044, .016, matte, fx(.33) + .012, .33, s * .38); cylX(.035, .02, chrome, fx(.33) + .015, .33, s * .38); cylX(.026, .024, lamp, fx(.33) + .017, .33, s * .38);
-        sph(.03, orange, .56, .69, s * (sideZ(.56, .69) + .006), .9, .45, .25);
+        fd(26, 6, (u, v) => { const c = hl(u); return [c.y + (2 * v - 1) * c.h, s * c.z]; }, gloss, .005);
+        fd(24, 4, (u, v) => { const c = hl(.06 + .88 * u); return [c.y + (2 * v - 1) * c.h * .7 + .006, s * c.z]; }, headM, .008);
+        fd(24, 1, (u, v) => { const c = hl(.1 + .85 * u); return [c.y - c.h * .82 + v * .013, s * c.z]; }, ledM, .011);
+        fd(26, 6, (u, v) => { const c = hl(u); return [c.y + (2 * v - 1) * c.h, s * c.z]; }, coverM, .014);
+        const pc = hl(.6);
+        onN(new T.Mesh(new T.CylinderGeometry(.03, .03, .016, 24), chrome), pc.y + .004, s * pc.z, true, .008);
+        onN(new T.Mesh(new T.CylinderGeometry(.022, .022, .02, 24), lamp), pc.y + .004, s * pc.z, true, .01);
+        fd(5, 5, (u, v) => [.335 + v * .115, s * (.405 + .125 * u)], boxM, .006);
+        onN(new T.Mesh(new T.CylinderGeometry(.04, .04, .014, 24), chrome), .395, s * .465, true, .008);
+        onN(new T.Mesh(new T.CylinderGeometry(.031, .031, .018, 24), lamp), .395, s * .465, true, .01);
+        fd(6, 1, (u, v) => [.322 + v * .011, s * (.425 + .085 * u)], ledM, .009);
       }
-      { const b = box(.008, .045, .11, badgeM, fx(.63) + .014, .63, 0); b.rotation.z = .158; }
-      fpatch(.205, .555, .43, matte, .008, .02);
-      fpatch(.24, .46, .29, hexM, .011, .03);
-      box(.05, .012, .96, alloy, fx(.2) + .016, .196, 0);
+      fd(16, 3, (u, v) => [.632 + v * .07, .235 - .47 * u], slatM, .006);
+      fd(4, 1, (u, v) => [.637 + v * .008, .2 - .08 * u], redM, .009);
+      onN(new T.Mesh(new T.BoxGeometry(.045, .006, .1), badgeM), .667, 0, true, .009);
+      fd(10, 6, (u, v) => { const y = .225 + v * .3, hw = .335 - .035 * v; return [y, hw - 2 * hw * u]; }, lgM, .006);
+      fd(10, 3, (u, v) => [.497 + v * .085, .175 - .35 * u], plateF, .01);
+      fd(14, 2, (u, v) => [.205 + v * .035, .5 - u], matte, .006);
+      { const x = surfX(.215, 0) ?? xF; box(.05, .014, 1.0, matte, x - .005, .203, 0); }
       for (const z0 of [-.3, .08]) { const yA = gTop(.69) + .016, yB = gTop(.47) + .024; seg([.69, yA, z0], [.47, yB, z0 + .3], L => new T.BoxGeometry(.012, L, .008), matte); sph(.014, matte, .69, yA, z0); }
 
-      // ---------- rear: corner tail lights, plate, diffuser, twin chrome tips
-      const rpatch = (yb, yt, hw, mat, d = .008, r = .012) => loft([xR - d, xR + .03], () => sec(yb, yt, hw, hw, r, r), mat, warp);
+      // ---------- rear: tall corner tail lights, black strip with badge, plate,
+      // diffuser with red reflector line and twin round chrome tips
       for (const s of [1, -1]) {
-        box(.014, .13, .15, tailM, rx(.8) - .012, .8, s * .42);
-        const sw = box(.15, .11, .012, tailM, xR + .085, .8, s * (sideZ(xR + .085, .8) + .01)); sw.rotation.y = s * .1;
-        box(.006, .022, .075, M(0x8a0d14, .3), xR - .003, .43, s * .45);
-        box(.008, .15, .03, matte, xR - .003, .4, s * .5);
-        box(.06, .055, .14, chrome, xR - .04, .245, s * .34); box(.062, .034, .11, M(0x050505, .9), xR - .042, .245, s * .34);
-        box(.004, .006, .02, plateLamp, rx(.77) - .004, .765, s * .045);
+        fd(6, 10, (u, v) => [.705 + v * .225, s * (.385 + .19 * u)], tailM, .006, false);
+        const xe = surfX(.3, s * .355, false) ?? xR;
+        cylX(.047, .08, chrome, xe - .014, .3, s * .355); cylX(.037, .082, blackM, xe - .015, .3, s * .355);
+        box(.004, .006, .02, ledM, (surfX(.84, s * .045, false) ?? xR) - .005, .84, s * .045);
       }
-      box(.01, .045, .11, badgeM, rx(.868) - .006, .868, 0);
-      rpatch(.62, .755, .1, matte, .006, .01);
-      box(.008, .105, .12, plateM2, rx(.688) - .01, .688, 0);
-      box(.03, .12, 1.0, matte, xR - .01, .25, 0);
-      for (const z of [-.24, -.12, 0, .12, .24]) box(.05, .09, .01, gloss, xR - .035, .23, z);
-      const onRear = pts => pts.map(([z, y]) => new T.Vector3(rx(y) - .003, y, z));
-      tube(onRear([[-.45, .52], [-.45, .66], [-.45, .82]]), .0035, gapM); tube(onRear([[.45, .52], [.45, .66], [.45, .82]]), .0035, gapM); tube(onRear([[-.45, .52], [0, .52], [.45, .52]]), .0035, gapM);
+      fd(12, 2, (u, v) => [.895 + v * .037, -.36 + .72 * u], gloss, .005, false);
+      onN(new T.Mesh(new T.BoxGeometry(.035, .006, .08), badgeM), .913, 0, false, .008);
+      fd(6, 4, (u, v) => [.7 + v * .135, -.1 + .2 * u], matte, .004, false);
+      fd(6, 5, (u, v) => [.712 + v * .11, -.06 + .12 * u], plateR, .007, false);
+      const rg = pts => tube(pts.map(([y, z]) => new T.Vector3((surfX(y, z, false) ?? xR) - .002, y, z)), .0035, gapM);
+      rg([[.52, -.372], [.72, -.372], [.92, -.372]]); rg([[.52, .372], [.72, .372], [.92, .372]]); rg([[.52, -.372], [.52, 0], [.52, .372]]);
+      fd(14, 4, (u, v) => [.2 + v * .22, -.46 + .92 * u], matte, .005, false);
+      fd(14, 1, (u, v) => [.425 + v * .016, -.43 + .86 * u], redGlow, .007, false);
+      for (const z of [-.16, -.08, 0, .08, .16]) box(.05, .13, .008, gloss, (surfX(.3, z, false) ?? xR) - .018, .3, z);
       { const y0 = 1.0, y1 = 1.17, xa = -1.245 + (y0 - .9) * .2 - .012, xb = -1.245 + (y1 - .9) * .2 - .012; seg([xa, y0, 0], [xb, y1, -.26], L => new T.BoxGeometry(.012, L, .008), matte); sph(.016, matte, xa, y0, 0); }
 
-      // ---------- wheels: 16" black diamond-cut twin five-spoke, red calipers
+      // ---------- wheels: 16" black multi-spoke, red centre and calipers
       const rimM = P(0x111215, .22), barrelM = M(0x1b1c20, .6), discM = M(0x8a8f96, .35, .85), tireM = M(0x121315, .92);
       barrelM.side = T.DoubleSide; tireM.side = T.DoubleSide;
       const prof = [[.184, -.066], [.192, -.074], [.218, -.077], [.242, -.071], [.252, -.06], [.256, -.042], [.251, -.034], [.257, -.028], [.257, -.007], [.251, -.004], [.251, .004], [.257, .007], [.257, .028], [.251, .034], [.256, .042], [.252, .06], [.242, .071], [.218, .077], [.192, .074], [.184, .066]].map(([r, a]) => new T.Vector2(r, a));
@@ -1197,15 +1233,10 @@ function buildModel(st, color, acc) {
         const H = Math.PI / 2;
         put(new T.Mesh(new T.LatheGeometry(prof, 64), tireM), 0, 0, 0, H);
         put(new T.Mesh(new T.CylinderGeometry(.181, .181, .13, 40, 1, true), barrelM), 0, 0, 0, H);
-        put(new T.Mesh(new T.TorusGeometry(.18, .007, 8, 56), alloy), 0, 0, .058);
-        put(new T.Mesh(new T.CylinderGeometry(.056, .06, .03, 28), rimM), 0, 0, .046, H);
-        for (let i = 0; i < 5; i++) for (const o of [-1, 1]) {
-          const a0 = i * Math.PI * 2 / 5 + o * .07, a1 = i * Math.PI * 2 / 5 + o * .2;
-          seg([Math.cos(a0) * .05, Math.sin(a0) * .05, .052], [Math.cos(a1) * .176, Math.sin(a1) * .176, .036], L => new T.BoxGeometry(.024, L, .018), rimM, wg);
-          seg([Math.cos(a0) * .053, Math.sin(a0) * .053, .0615], [Math.cos(a1) * .172, Math.sin(a1) * .172, .0455], L => new T.BoxGeometry(.011, L, .003), alloy, wg);
-        }
-        put(new T.Mesh(new T.CylinderGeometry(.028, .028, .012, 24), redM), 0, 0, .064, H);
-        for (let i = 0; i < 4; i++) { const a = i * H + .785; put(new T.Mesh(new T.CylinderGeometry(.0075, .0075, .012, 8), chrome), Math.cos(a) * .04, Math.sin(a) * .04, .058, H); }
+        put(new T.Mesh(new T.TorusGeometry(.179, .008, 8, 56), rimM), 0, 0, .056);
+        put(new T.Mesh(new T.CylinderGeometry(.05, .056, .03, 28), rimM), 0, 0, .046, H);
+        for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; seg([Math.cos(a) * .05, Math.sin(a) * .05, .054], [Math.cos(a + .05) * .177, Math.sin(a + .05) * .177, .04], L => new T.BoxGeometry(.012, L, .013), rimM, wg); }
+        put(new T.Mesh(new T.CylinderGeometry(.024, .024, .012, 24), redM), 0, 0, .066, H);
         put(new T.Mesh(new T.CylinderGeometry(.145, .145, .012, 40), discM), 0, 0, -.025, H);
         put(new T.Mesh(new T.CylinderGeometry(.065, .065, .03, 24), barrelM), 0, 0, -.015, H);
         const cal = put(new T.Mesh(new T.BoxGeometry(.05, .1, .04), redM), Math.cos(2.36) * .125, Math.sin(2.36) * .125, -.012); cal.rotation.z = 2.36;
@@ -1213,17 +1244,17 @@ function buildModel(st, color, acc) {
       for (const s of [1, -1]) { wheelHQ(WF, s); wheelHQ(WR, s); }
 
       // ---------- interior seen through the glass
-      { const t = box(1.6, .006, 2 * (bodyW(0) - .075), inner, -.18, .906); t.rotation.z = -.03; }
-      rbox(.2, .07, 1.08, inner, .52, .935, 0, .02);
-      { const sc = box(.006, .065, .17, scrM, .45, .99, -.1); sc.rotation.z = .4; }
-      { const sw = new T.Group(); sw.position.set(.34, .99, -.3); sw.rotation.z = .5; g.add(sw);
+      { const t = box(1.6, .006, 2 * (bodyW(0) - .075), inner, -.18, .912); t.rotation.z = -.03; }
+      rbox(.2, .07, 1.08, inner, .52, .945, 0, .02);
+      { const sc = box(.006, .065, .17, scrM, .45, 1.0, -.1); sc.rotation.z = .4; }
+      { const sw = new T.Group(); sw.position.set(.34, 1.0, -.3); sw.rotation.z = .5; g.add(sw);
         const rim = new T.Mesh(new T.TorusGeometry(.1, .014, 10, 32), inner); rim.rotation.y = Math.PI / 2; sw.add(rim);
         for (const a of [0, 2.1, -2.1]) { const sk = new T.Mesh(new T.BoxGeometry(.012, .1, .022), inner); sk.position.set(0, Math.cos(a) * .05, Math.sin(a) * .05); sk.rotation.x = -a; sw.add(sk); }
         const hb = new T.Mesh(new T.CylinderGeometry(.03, .03, .03, 20), redM); hb.rotation.z = Math.PI / 2; sw.add(hb); }
       for (const s of [1, -1]) {
-        const bk = rbox(.09, .46, .36, seatM, -.36, .79, s * .3, .03); bk.rotation.z = .28;
-        const st = box(.004, .4, .028, redM, -.31, .8, s * .3); st.rotation.z = .28;
-        const hr = rbox(.07, .13, .21, seatM, -.44, 1.1, s * .3, .025); hr.rotation.z = .22;
+        const bk = rbox(.09, .46, .36, seatM, -.36, .8, s * .3, .03); bk.rotation.z = .28;
+        const st = box(.004, .4, .028, redM, -.31, .81, s * .3); st.rotation.z = .28;
+        const hr = rbox(.07, .13, .21, seatM, -.44, 1.11, s * .3, .025); hr.rotation.z = .22;
       }
       box(.02, .045, .17, inner, .2, 1.22, 0); box(.012, .05, .012, inner, .19, 1.26, 0);
     },
