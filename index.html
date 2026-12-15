@@ -265,6 +265,8 @@ body.explore #tabs,body.explore #locBtn{display:none}
 .pin{width:30px;height:30px;border-radius:10px 10px 10px 2px;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.35);border:2px solid #fff}
 .pin b{transform:rotate(45deg);font:800 14px/1 "Plus Jakarta Sans",sans-serif}
 .pin.park{background:var(--park);color:#3a2200}
+.pk2{width:20px;height:20px;border-radius:6px;background:var(--park);color:#3a2200;border:2px solid #fff;font:800 11px/16px "Plus Jakarta Sans",sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pk2.m{background:var(--mine)}
 .pin.mine{background:var(--mine);color:#fff}
 .end{width:22px;height:22px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .end.a{background:var(--ok)}.end.b{background:var(--ban)}
@@ -536,8 +538,8 @@ function addBanned(list) {
 }
 function drawBan(r) {
   const label = (r.r ? r.r + (r.r === 'SS3bis' ? ' (E45)' : r.r === 'SS726' ? ' (Secante)' : '') : (r.n || 'Strada a scorrimento veloce'));
-  L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#fff', weight: 7, opacity: .9, interactive: false }).addTo(banLayer);
-  L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#d8432f', weight: 4, dashArray: r.tu ? '3 8' : '10 7', opacity: r.tu ? .6 : .95 })
+  if (!r.tu) L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#fff', weight: 6, opacity: .85, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(banLayer);
+  L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#e0301e', weight: 3.5, dashArray: r.tu ? '2 6' : null, opacity: r.tu ? .55 : 1, lineCap: 'round', lineJoin: 'round' })
     .bindTooltip(`⛔ ${esc(label)} · vietata ai 50cc`, { sticky: true }).addTo(banLayer);
 }
 addBanned(D.banned);
@@ -546,7 +548,7 @@ addBanned(D.banned);
 let parkings = D.parking.map(p => ({ ...p, mine: false }));
 let mine = store.get('mine', []);
 const parkLayer = L.layerGroup().addTo(map);
-const pinIcon = m => L.divIcon({ className: '', html: `<div class="pin ${m ? 'mine' : 'park'}"><b>P</b></div>`, iconSize: [30, 30], iconAnchor: [2, 30], popupAnchor: [13, -28] });
+const pinIcon = m => L.divIcon({ className: '', html: `<div class="pk2${m ? ' m' : ''}">P</div>`, iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10] });
 function parkTitle(p) { return p.n || (p.mine ? 'Il mio parcheggio' : 'Parcheggio moto'); }
 function parkInfo(p) {
   const bits = [];
@@ -558,7 +560,9 @@ function parkInfo(p) {
 function allParks() { return parkings.concat(mine.map(m => ({ ...m, mine: true }))); }
 function drawParks() {
   parkLayer.clearLayers();
+  const z = map.getZoom(), b = map.getBounds().pad(.3);
   for (const p of allParks()) {
+    if (!p.mine && (z < 13 || !b.contains([p.la, p.lo]))) continue; // pins only where you are looking: lighter and cleaner map
     const mk = L.marker([p.la, p.lo], { icon: pinIcon(p.mine), title: parkTitle(p) });
     mk.bindPopup(() => `<div class="pop"><h3>${esc(parkTitle(p))}</h3><p>${esc(p.t || '')}${p.t ? ' · ' : ''}${esc(parkInfo(p))}</p>
       <div class="acts"><button class="btn2" data-act="to" data-ll="${p.la},${p.lo}" data-name="${esc(parkTitle(p) + (p.t ? ', ' + p.t : ''))}">Portami qui</button>
@@ -1566,13 +1570,13 @@ function mapMenu(e) {
 }
 map.on('contextmenu', mapMenu);
 map.on('click', e => { if (!state.from || !state.to) mapMenu(e); });
-map.on('moveend', () => { if (!state.from && !state.to) listParks(); });
+map.on('moveend', () => { drawParks(); });
 
 /* layer toggles */
 function toggle(btn, layer) { btn.onclick = () => { const on = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', on); on ? layer.addTo(map) : map.removeLayer(layer); }; }
 const pedLayer = L.layerGroup().addTo(map);
 function drawPed(w) {
-  const o = { pane: 'ban', renderer: lineR, color: '#ff9f1a', weight: w.a ? 1.5 : 6, opacity: .8, fillColor: '#ff9f1a', fillOpacity: .25 };
+  const o = { pane: 'ban', renderer: lineR, color: '#ff9f1a', weight: w.a ? 1 : 3, opacity: .7, fillColor: '#ff9f1a', fillOpacity: .18 };
   (w.a ? L.polygon(w.g, o) : L.polyline(w.g, o)).bindTooltip(`${esc(w.n || 'Area pedonale')} · pedonale: motorino spento e a mano`, { sticky: true }).addTo(pedLayer);
 }
 D.ped.forEach(drawPed);
@@ -1620,7 +1624,24 @@ fetch('prezzi.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).th
   AUTO = j; curProv = provAt([map.getCenter().lat, map.getCenter().lng]); showVeh(); drawOfficialFuel();
 }).catch(() => {});
 $('#lFuel').addEventListener('click', () => setTimeout(drawOfficialFuel));
+const ZONE = { NA: [40.55, 13.85, 41.0, 14.62], RM: [41.45, 11.7, 42.3, 13.3] }, zoneDone = new Set();
+function loadZones() {
+  const b = map.getBounds();
+  for (const [k, z] of Object.entries(ZONE)) {
+    if (zoneDone.has(k) || map.getZoom() < 9 || !b.intersects(L.latLngBounds([z[0], z[1]], [z[2], z[3]]))) continue;
+    zoneDone.add(k);
+    fetch(`zone/${k}.json`).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return zoneDone.delete(k);
+      addBanned(d.banned); d.ped.forEach(drawPed);
+      const have = new Set(parkings.map(p => p.id));
+      for (const p of d.parking) if (!have.has(p.id)) parkings.push({ ...p, mine: false });
+      drawParks();
+    }).catch(() => zoneDone.delete(k));
+  }
+}
+const inZone = (la, lo) => Object.values(ZONE).some(z => la >= z[0] && la <= z[2] && lo >= z[1] && lo <= z[3]);
 map.on('moveend', () => {
+  loadZones();
   const p = provAt([map.getCenter().lat, map.getCenter().lng]);
   if (p && p !== curProv) { curProv = p; showVeh(); }
   drawOfficialFuel(); loadArea();
@@ -1660,7 +1681,7 @@ async function loadArea() {
   for (let a = Math.floor(b.getSouth() / TS); a <= Math.floor(b.getNorth() / TS); a++) for (let o = Math.floor(b.getWest() / TS); o <= Math.floor(b.getEast() / TS); o++) {
     const k = a + ':' + o;
     if (tilesDone.has(k)) continue;
-    if ([[a, o], [a + 1, o], [a, o + 1], [a + 1, o + 1]].every(([p, q]) => inProvince(p * TS, q * TS))) { tilesDone.add(k); continue; }
+    if ([[a, o], [a + 1, o], [a, o + 1], [a + 1, o + 1]].every(([p, q]) => inProvince(p * TS, q * TS) || inZone(p * TS, q * TS))) { tilesDone.add(k); continue; }
     keys.push([a, o, k]);
   }
   if (!keys.length || keys.length > 9) return;
