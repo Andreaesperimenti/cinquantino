@@ -1643,15 +1643,20 @@ function loadZones() {
   const b = map.getBounds();
   for (const [k, z] of Object.entries(ZONE)) {
     if (zoneDone.has(k) || map.getZoom() < 9 || !b.intersects(L.latLngBounds([z[0], z[1]], [z[2], z[3]]))) continue;
-    zoneDone.add(k);
-    fetch(`zone/${k}.json`).then(r => r.ok ? r.json() : null).then(d => {
-      if (!d) return;
+    zoneGet(k);
+  }
+}
+const zoneP = {};
+function zoneGet(k) { // loads a region file once; resolves true when its data is on the map
+  if (zoneP[k]) return zoneP[k];
+  zoneDone.add(k);
+  return zoneP[k] = fetch(`zone/${k}.json`).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return false;
       addBanned(d.banned); d.ped.forEach(drawPed);
       const have = new Set(parkings.map(p => p.id));
       for (const p of d.parking) if (!have.has(p.id)) parkings.push({ ...p, mine: false });
-      drawParks();
-    }).catch(() => zoneDone.delete(k));
-  }
+      drawParks(); return true;
+    }).catch(() => { zoneDone.delete(k); delete zoneP[k]; return false; });
 }
 const inZone = (la, lo) => Object.values(ZONE).some(z => la >= z[0] && la <= z[2] && lo >= z[1] && lo <= z[3]);
 map.on('moveend', () => {
@@ -1719,6 +1724,10 @@ async function banAlong(shapes) {
   const pts = [];
   for (const sh of shapes) { let acc = 1e9; sh.forEach((p, i) => { if (i) acc += dist(sh[i - 1], p); if (acc >= 400 || i === sh.length - 1) { pts.push(p); acc = 0; } }); }
   if (pts.every(p => inProvince(p[0], p[1]))) return true;
+  // the whole route inside Emilia-Romagna, Napoli or Roma: the downloaded files already have every banned road
+  const need = new Set(); let inside = true;
+  for (const p of pts) { if (inProvince(p[0], p[1])) continue; const k = Object.keys(ZONE).find(k => { const z = ZONE[k]; return p[0] >= z[0] && p[0] <= z[2] && p[1] >= z[1] && p[1] <= z[3]; }); if (!k) { inside = false; break; } need.add(k); }
+  if (inside && (await Promise.all([...need].map(zoneGet))).every(Boolean)) return true;
   const els = await Promise.race([overpass(`[out:json][timeout:25];(${BAN_Q('around:25,' + pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(','))});out tags geom;`), new Promise(r => setTimeout(() => r(null), 15000))]);
   if (els) addOsmWays(els);
   return !!els;
