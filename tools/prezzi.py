@@ -1,17 +1,18 @@
-"""Scarica i prezzi ufficiali dei carburanti (MIMIT, Osservaprezzi) e scrive prezzi.json
-con la media della provincia di Forlì-Cesena e i prezzi di ogni distributore.
+"""Scarica i prezzi ufficiali dei carburanti (MIMIT, Osservaprezzi) per tutta Italia.
+Scrive prezzi.json (medie nazionali e di ogni provincia, con il riquadro della provincia)
+e prezzi/XX.json (i distributori di ogni provincia, XX = sigla).
 
 Uso: python3 tools/prezzi.py [anagrafica.csv prezzi.csv]
 Senza argomenti scarica i file dal sito del Ministero.
 """
 import datetime
 import json
+import os
 import statistics
 import sys
 import urllib.request
 
 BASE = 'https://www.mimit.gov.it/images/exportCSV/'
-PROV = 'FC'
 FUELS = {'Benzina': 'b', 'Gasolio': 'g'}
 
 
@@ -49,14 +50,13 @@ def main():
 
     st = {}
     for r in ana:
-        if r.get('Provincia', '').upper() != PROV:
-            continue
+        pv = r.get('Provincia', '').upper().strip()
         la, lo = num(r.get('Latitudine', '')), num(r.get('Longitudine', ''))
-        if not la or not lo or not (43.6 < la < 44.5 and 11.5 < lo < 12.7):
+        if len(pv) != 2 or not pv.isalpha() or not la or not lo or not (35.2 < la < 47.2 and 6.5 < lo < 18.6):
             continue
         st[r['idImpianto']] = {
-            'id': r['idImpianto'], 'n': r.get('Nome Impianto', '')[:60], 'br': r.get('Bandiera', '')[:30],
-            'a': r.get('Indirizzo', '')[:80], 'c': r.get('Comune', '').title()[:40], 'la': round(la, 6), 'lo': round(lo, 6)}
+            'id': r['idImpianto'], 'p': pv, 'n': r.get('Nome Impianto', '')[:60], 'br': r.get('Bandiera', '')[:30],
+            'a': r.get('Indirizzo', '')[:80], 'c': r.get('Comune', '').title()[:40], 'la': round(la, 5), 'lo': round(lo, 5)}
 
     recent = datetime.datetime.now() - datetime.timedelta(days=10)
     for r in prices:
@@ -76,16 +76,33 @@ def main():
             s[key] = p
 
     out = [s for s in st.values() if any(k in s for k in ('bs', 'bv', 'gs', 'gv'))]
-    med = {}
-    for k, name in (('b', 'benzina'), ('g', 'gasolio')):
-        vals = [s[k + 's'] for s in out if k + 's' in s] or [s[k + 'v'] for s in out if k + 'v' in s]
-        med[name] = round(statistics.median(vals), 3) if vals else None
-        med[name + '_n'] = len(vals)
 
-    data = {'fonte': 'MIMIT - Osservaprezzi carburanti', 'estrazione': date, 'provincia': PROV,
-            'media_self': med, 'distributori': sorted(out, key=lambda s: s['id'])}
+    def medie(lst):
+        m = {}
+        for k, name in (('b', 'benzina'), ('g', 'gasolio')):
+            vals = [s[k + 's'] for s in lst if k + 's' in s] or [s[k + 'v'] for s in lst if k + 'v' in s]
+            m[name] = round(statistics.median(vals), 3) if vals else None
+            m[name + '_n'] = len(vals)
+        return m
+
+    def pct(v, q):
+        v = sorted(v)
+        return v[min(len(v) - 1, max(0, int(q * (len(v) - 1))))]
+
+    os.makedirs('prezzi', exist_ok=True)
+    prov = {}
+    for pv in sorted({s['p'] for s in out}):
+        lst = sorted((s for s in out if s['p'] == pv), key=lambda s: s['id'])
+        las, los = [s['la'] for s in lst], [s['lo'] for s in lst]
+        bb = [round(pct(las, .01) - .05, 2), round(pct(los, .01) - .05, 2), round(pct(las, .99) + .05, 2), round(pct(los, .99) + .05, 2)]
+        prov[pv] = {'bb': bb, 'n': len(lst), 'media_self': medie(lst)}
+        rows_ = [{k: v for k, v in s.items() if k != 'p'} for s in lst]
+        json.dump({'provincia': pv, 'estrazione': date, 'distributori': rows_}, open(f'prezzi/{pv}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+
+    naz = medie(out)
+    data = {'fonte': 'MIMIT - Osservaprezzi carburanti', 'estrazione': date, 'media_self': naz, 'province': prov}
     json.dump(data, open('prezzi.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(f"{len(out)} distributori, benzina {med['benzina']} gasolio {med['gasolio']} (estrazione {date})")
+    print(f"{len(out)} distributori in {len(prov)} province, benzina {naz['benzina']} gasolio {naz['gasolio']} (estrazione {date})")
 
 
 if __name__ == '__main__':

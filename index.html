@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cinquantino – Mappa 50cc Forlì-Cesena</title>
-<meta name="description" content="Navigatore per ciclomotori 50cc e microcar nella provincia di Forlì-Cesena: percorsi senza autostrade e superstrade, guida vocale, parcheggi moto, distributori con prezzi ufficiali, consumi, sicurezza e modalità Esplora.">
+<title>Cinquantino – Mappa 50cc per tutta Italia</title>
+<meta name="description" content="Navigatore per ciclomotori 50cc e microcar in tutta Italia: percorsi senza autostrade e superstrade, guida vocale, parcheggi moto, distributori con prezzi ufficiali, consumi, sicurezza e modalità Esplora.">
 <meta name="theme-color" content="#1b2f57">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -275,7 +275,7 @@ body:not(.game) #lExp{display:none}
   <button id="grab" aria-label="Espandi o riduci il pannello"></button>
   <div id="head">
     <div id="logo" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1b2f57"/><path d="M14 18.5h36" stroke="#fbf6ec" stroke-width="2.6" stroke-linecap="round"/><path d="M17.5 18.5l-2.2-6.5M46.5 18.5l2.2-6.5" stroke="#fbf6ec" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="15" cy="10.8" rx="2.6" ry="1.9" fill="#fbf6ec"/><ellipse cx="49" cy="10.8" rx="2.6" ry="1.9" fill="#fbf6ec"/><path d="M26 22.5h12c2.4 0 3.6 1.4 3.9 3.6L44 44c.2 2-1.2 3.5-3.2 3.5H23.2c-2 0-3.4-1.5-3.2-3.5l2.1-17.9c.3-2.2 1.5-3.6 3.9-3.6z" fill="#fbf6ec"/><circle cx="32" cy="29.5" r="4.6" fill="#d9ae5f"/><circle cx="32" cy="29.5" r="2" fill="#fbf6ec"/><rect x="29.2" y="44" width="5.6" height="13" rx="2.8" fill="#fbf6ec" stroke="#1b2f57" stroke-width="1.4"/><path d="M28.5 38.5h7" stroke="#1b2f57" stroke-width="1.2" stroke-linecap="round"/></svg></div>
-    <div><h1>Cinquantino</h1><p>Percorsi per 50cc · Provincia di Forlì-Cesena</p></div>
+    <div><h1>Cinquantino</h1><p>Percorsi per 50cc · tutta Italia</p></div>
   </div>
   <div id="body">
     <form id="f" autocomplete="off">
@@ -329,7 +329,7 @@ body:not(.game) #lExp{display:none}
     </section>
 
     <section class="sec">
-      <label class="sw2" for="game"><span><b>Modalità Esplora</b><small>Gioco facoltativo: scopri la provincia, completa missioni e sali di livello.</small></span><input type="checkbox" id="game"></label>
+      <label class="sw2" for="game"><span><b>Modalità Esplora</b><small>Gioco facoltativo: scopri la provincia di Forlì-Cesena, completa missioni e sali di livello.</small></span><input type="checkbox" id="game"></label>
     </section>
 
     <section class="sec">
@@ -346,7 +346,7 @@ body:not(.game) #lExp{display:none}
       <p class="note">Promemoria generali, non sostituiscono il Codice della Strada: in caso di dubbio vale la segnaletica e le regole in vigore.</p>
     </section>
 
-    <p class="note">Il percorso usa il profilo “ciclomotore” (max 45 km/h) ed esclude autostrade (A14), superstrade e strade extraurbane principali vietate ai 50cc come E45/SS3bis, SS16 variante e Secante di Cesena. Controlla sempre la segnaletica sul posto. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap, percorsi Valhalla, ricerca Photon.</p>
+    <p class="note">Il percorso usa il profilo “ciclomotore” (max 45 km/h) ed esclude autostrade, superstrade e strade vietate ai 50cc (per esempio A14, E45/SS3bis, SS16 variante, Secante di Cesena). Fuori da Forlì-Cesena parcheggi, aree pedonali e strade vietate arrivano da OpenStreetMap per la zona che guardi; le ZTL indicate sono solo quelle di Forlì e Cesena. Controlla sempre la segnaletica sul posto. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap, percorsi Valhalla, ricerca Photon.</p>
   </div>
 </aside>
 
@@ -421,10 +421,12 @@ function decode(str, p = 6) {
 
 /* banned road index (grid of segments, ~1km cells) */
 const grid = new Map(), G = 0.01;
-for (const road of D.banned) if (!road.tu) for (let i = 1; i < road.g.length; i++) {
-  const a = road.g[i - 1], b = road.g[i];
-  const keys = new Set([Math.floor(a[0] / G) + ':' + Math.floor(a[1] / G), Math.floor(b[0] / G) + ':' + Math.floor(b[1] / G)]);
-  for (const k of keys) { if (!grid.has(k)) grid.set(k, []); grid.get(k).push([a, b, road]); }
+function indexBanned(list) {
+  for (const road of list) if (!road.tu) for (let i = 1; i < road.g.length; i++) {
+    const a = road.g[i - 1], b = road.g[i];
+    const keys = new Set([Math.floor(a[0] / G) + ':' + Math.floor(a[1] / G), Math.floor(b[0] / G) + ':' + Math.floor(b[1] / G)]);
+    for (const k of keys) { if (!grid.has(k)) grid.set(k, []); grid.get(k).push([a, b, road]); }
+  }
 }
 function segDist(p, a, b) {
   const kx = Math.cos(p[0] * rad) * R * rad, ky = R * rad;
@@ -476,17 +478,21 @@ new MutationObserver(setTiles).observe(document.documentElement, { attributes: t
 map.createPane('outline').style.zIndex = 350;
 map.createPane('ban').style.zIndex = 420;
 map.createPane('route').style.zIndex = 430;
-L.polygon(D.outline, { pane: 'outline', color: '#1b2f57', weight: 2, dashArray: '2 6', fillColor: '#1b2f57', fillOpacity: .035, interactive: false }).addTo(map);
-const outside = L.polygon([[[80, -180], [80, 180], [-80, 180], [-80, -180]], D.outline], { pane: 'outline', stroke: false, fillColor: '#0b1220', fillOpacity: .12, interactive: false }).addTo(map);
+L.polygon(D.outline, { pane: 'outline', color: '#1b2f57', weight: 1.5, dashArray: '2 6', fill: false, opacity: .5, interactive: false }).addTo(map);
 
 const lineR = L.canvas({ pane: 'ban', padding: 0.5 });
 const banLayer = L.layerGroup().addTo(map);
-for (const r of D.banned) {
+function addBanned(list) {
+  indexBanned(list);
+  for (const r of list) drawBan(r);
+}
+function drawBan(r) {
   const label = (r.r ? r.r + (r.r === 'SS3bis' ? ' (E45)' : r.r === 'SS726' ? ' (Secante)' : '') : (r.n || 'Strada a scorrimento veloce'));
   L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#fff', weight: 7, opacity: .9, interactive: false }).addTo(banLayer);
   L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#d8432f', weight: 4, dashArray: r.tu ? '3 8' : '10 7', opacity: r.tu ? .6 : .95 })
     .bindTooltip(`⛔ ${esc(label)} · vietata ai 50cc`, { sticky: true }).addTo(banLayer);
 }
+addBanned(D.banned);
 
 /* ---------- parking ---------- */
 let parkings = D.parking.map(p => ({ ...p, mine: false }));
@@ -525,7 +531,7 @@ function listParks() {
     list = all.map(p => ({ p, d: dist([c.lat, c.lng], [p.la, p.lo]) })).sort((a, b) => a.d - b.d).slice(0, 6);
     $('#pTitle').firstChild.textContent = 'Parcheggi per motorini ';
   }
-  $('#pCount').textContent = all.length + ' in provincia';
+  $('#pCount').textContent = all.length + ' caricati';
   $('#plist').innerHTML = list.map(({ p, d }) => `<div class="pk"><div class="p ${p.mine ? 'm' : ''}">P</div>
     <div class="t"><b>${esc(parkTitle(p))}</b><small>${esc(p.t || '')} · ${fmtKm(d)}${p.c ? ' · ' + p.c + ' posti' : ''}</small></div>
     <button class="ib" data-act="show" data-ll="${p.la},${p.lo}" aria-label="Mostra sulla mappa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
@@ -535,24 +541,11 @@ $('#pDate').textContent = new Date(D.date + 'T12:00:00').toLocaleDateString('it-
 
 async function refreshParks() {
   const btn = $('#refresh'); btn.disabled = true; btn.textContent = 'Aggiornamento…';
-  const q = `[out:json][timeout:50];(nwr["amenity"="motorcycle_parking"](${BBOX[1]},${BBOX[0]},${BBOX[3]},${BBOX[2]});nwr["amenity"="parking"]["motorcycle"~"yes|designated"](${BBOX[1]},${BBOX[0]},${BBOX[3]},${BBOX[2]});nwr["amenity"="parking_space"]["parking_space"~"motorcycle|moped"](${BBOX[1]},${BBOX[0]},${BBOX[3]},${BBOX[2]}););out center tags;`;
-  const hosts = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  for (const h of hosts) {
-    try {
-      const r = await fetch(h, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!r.ok) continue;
-      const j = await r.json(); if (!j.elements) continue;
-      const towns = D.towns;
-      parkings = j.elements.map(x => {
-        const la = x.lat ?? x.center?.lat, lo = x.lon ?? x.center?.lon, t = x.tags || {};
-        const near = towns.reduce((b, w) => dist([la, lo], [w[1], w[2]]) < dist([la, lo], [b[1], b[2]]) ? w : b, towns[0]);
-        return { id: x.type[0] + x.id, la, lo, n: t.name || '', c: /^\d+$/.test(t.capacity || '') ? +t.capacity : null, cov: t.covered === 'yes', fee: t.fee === 'yes', t: near[0] };
-      }).filter(p => p.la && inProvince(p.la, p.lo));
-      drawParks(); toast(`Dati aggiornati: ${parkings.length} parcheggi moto in provincia`);
-      btn.disabled = false; btn.textContent = 'Aggiorna dati parcheggi'; return;
-    } catch {}
-  }
-  toast('Server dati non raggiungibili ora: restano i dati salvati.'); btn.disabled = false; btn.textContent = 'Aggiorna dati parcheggi';
+  const b = map.getZoom() >= 11 ? map.getBounds() : L.latLngBounds([[BBOX[1], BBOX[0]], [BBOX[3], BBOX[2]]]);
+  const els = await overpass(`[out:json][timeout:50];(${PARK_Q(`${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`)});out tags center;`);
+  btn.disabled = false; btn.textContent = 'Aggiorna dati parcheggi';
+  if (!els) { toast('Server dati non raggiungibili ora: restano i dati salvati.'); return; }
+  const n = addParks(els, true); drawParks(); toast(`Dati aggiornati: ${n} parcheggi moto in questa zona`);
 }
 
 /* ---------- search ---------- */
@@ -592,12 +585,11 @@ function setupSearch(input, box, key) {
       ctl?.abort(); ctl = new AbortController();
       try {
         const c = map.getCenter();
-        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&bbox=${BBOX.join(',')}&lat=${c.lat}&lon=${c.lng}`, { signal: ctl.signal });
+        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat}&lon=${c.lng}`, { signal: ctl.signal });
         const j = await r.json();
-        items = j.features.map(f => { const [a, b] = label(f); return { a, b, ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }; })
-          .filter(x => inProvince(x.ll[0], x.ll[1]));
+        items = j.features.map(f => { const [a, b] = label(f); return { a, b, ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }; });
         box.innerHTML = items.length ? items.map((x, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(x.a)}</b><small>${esc(x.b)}</small></button>`).join('')
-          : `<button type="button" disabled><small>Nessun risultato in provincia di Forlì-Cesena</small></button>`;
+          : `<button type="button" disabled><small>Nessun risultato</small></button>`;
         box.classList.add('on'); hi = -1;
       } catch (e) { if (e.name !== 'AbortError') toast('Ricerca non disponibile: controlla la connessione'); }
     }, 250);
@@ -651,7 +643,6 @@ function setPoint(key, pt, auto) {
   if (pt) {
     marks[key] = L.marker(pt.ll, { icon: endIcon(key), draggable: true, zIndexOffset: 1000 }).addTo(map);
     marks[key].on('dragend', async e => { const ll = [e.target.getLatLng().lat, e.target.getLatLng().lng]; setPoint(key, { name: await reverse(ll), ll }, true); });
-    if (!inProvince(pt.ll[0], pt.ll[1])) toast('Attenzione: il punto è fuori dalla provincia di Forlì-Cesena');
   }
   listParks();
   if (auto && state.from && state.to) route();
@@ -695,14 +686,14 @@ const VEH = [
 const CARS = new Set(['js50', 'ligier', 'aixam', 'cross', 'mgo', 'chatenet', 'ami', 'topolino']);
 const PRICE = { benzina: 1.80, diesel: 1.70, elettrico: 0.30 };
 $('#veh').innerHTML = VEH.map((g, gi) => `<optgroup label="${esc(g.g)}">${g.items.map((x, i) => `<option value="${gi}:${i}">${esc(x[0])}</option>`).join('')}</optgroup>`).join('');
-let AUTO = null; // official prices loaded from prezzi.json
+let AUTO = null, curProv = null; // official prices (prezzi.json) and the province on screen
 function veh() {
   const [gi, i] = (store.get('veh', '0:0')).split(':').map(Number), g = VEH[gi] || VEH[0], it = g.items[i] || g.items[0];
   const key = gi + ':' + i, el = g.f === 'elettrico';
   const autoAut = Math.round(100 / it[1]), myAut = store.get('aut_' + key, null);
-  const autoPrice = g.f === 'benzina' ? AUTO?.media_self?.benzina : g.f === 'diesel' ? AUTO?.media_self?.gasolio : null;
+  const pm = AUTO?.province?.[curProv]?.media_self || AUTO?.media_self, autoPrice = g.f === 'benzina' ? pm?.benzina : g.f === 'diesel' ? pm?.gasolio : null;
   const myPrice = store.get('myprice_' + g.f, null);
-  return { key, name: it[0], micro: /Microcar/.test(g.g), f: g.f, el, unit: el ? 'kWh' : 'l', st: it[2], col0: it[3], acc: it[4],
+  return { key, pv: AUTO?.province?.[curProv] ? curProv : null, name: it[0], micro: /Microcar/.test(g.g), f: g.f, el, unit: el ? 'kWh' : 'l', st: it[2], col0: it[3], acc: it[4],
     aut: myAut ?? autoAut, autoAut, autCustom: myAut != null,
     price: myPrice ?? autoPrice ?? PRICE[g.f], priceCustom: myPrice != null, priceOfficial: myPrice == null && autoPrice != null };
 }
@@ -716,7 +707,7 @@ function showVeh() {
   $('#consL').textContent = `Autonomia (km/${v.unit})`; $('#priceL').textContent = `Prezzo ${v.f === 'diesel' ? 'gasolio' : v.f === 'elettrico' ? 'energia' : 'benzina'} (€/${v.unit})`;
   $('#autHint').innerHTML = v.autCustom ? `personalizzata · <button type="button" data-reset="aut">automatica (${v.autoAut})</button>` : 'automatica dal modello';
   $('#priceHint').innerHTML = v.priceCustom ? `personalizzato · <button type="button" data-reset="price">automatico</button>`
-    : v.priceOfficial ? `media self in provincia, fonte MIMIT, ${esc(AUTO.estrazione.split('-').reverse().join('/'))}` : v.el ? 'stima della tariffa domestica' : 'stima';
+    : v.priceOfficial ? `media self ${v.pv ? 'provincia di ' + v.pv : 'nazionale'}, fonte MIMIT, ${esc(AUTO.estrazione.split('-').reverse().join('/'))}` : v.el ? 'stima della tariffa domestica' : 'stima';
   $('#vehKind').textContent = v.micro ? 'microcar' : v.el ? 'scooter elettrico' : 'scooter 50cc';
   $('#vehNote').textContent = (v.micro ? 'Microcar: vale lo stesso divieto di autostrade e superstrade dei 50cc, ma si parcheggia negli stalli per auto, non in quelli moto. ' : '')
     + 'Tocca il cerchio per fotografare il tuo mezzo: diventa la tua icona sulla mappa. Consumi e prezzi sono stime modificabili.';
@@ -1419,10 +1410,10 @@ async function route() {
     const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)));
     const j = await r.json();
     if (!j.trip) throw new Error(j.error || 'nessun percorso');
-    state.routes = [j.trip, ...(j.alternates || []).map(a => a.trip)].map(t => {
-      const shape = decode(t.legs[0].shape);
-      return { t, shape, ban: bannedLength(shape) };
-    });
+    const trips = [j.trip, ...(j.alternates || []).map(a => a.trip)], shapes = trips.map(t => decode(t.legs[0].shape));
+    go.innerHTML = '<span class="spin"></span>Controllo strade vietate…';
+    if (!(await banAlong(shapes))) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
+    state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: bannedLength(shapes[i]) }));
     // safest first: discard routes using banned roads when an alternative exists
     state.routes.sort((a, b) => (a.ban.m > 0) - (b.ban.m > 0));
     state.sel = 0; drawRoute(!navOn);
@@ -1492,7 +1483,7 @@ document.addEventListener('click', async e => {
   if (a === 'from') { map.closePopup(); setPoint('from', { name: await reverse(ll), ll }, true); }
   if (a === 'add') {
     map.closePopup();
-    const t = D.towns.reduce((w, x) => dist(ll, [x[1], x[2]]) < dist(ll, [w[1], w[2]]) ? x : w, D.towns[0])[0];
+    const t = inProvince(ll[0], ll[1]) ? D.towns.reduce((w, x) => dist(ll, [x[1], x[2]]) < dist(ll, [w[1], w[2]]) ? x : w, D.towns[0])[0] : '';
     mine.push({ id: 'm' + Date.now(), la: ll[0], lo: ll[1], n: '', t, c: null, cov: false, fee: false });
     store.set('mine', mine); drawParks(); toast('Parcheggio salvato su questo dispositivo');
   }
@@ -1511,10 +1502,11 @@ map.on('moveend', () => { if (!state.from && !state.to) listParks(); });
 /* layer toggles */
 function toggle(btn, layer) { btn.onclick = () => { const on = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', on); on ? layer.addTo(map) : map.removeLayer(layer); }; }
 const pedLayer = L.layerGroup().addTo(map);
-for (const w of D.ped) {
+function drawPed(w) {
   const o = { pane: 'ban', renderer: lineR, color: '#ff9f1a', weight: w.a ? 1.5 : 6, opacity: .8, fillColor: '#ff9f1a', fillOpacity: .25 };
   (w.a ? L.polygon(w.g, o) : L.polyline(w.g, o)).bindTooltip(`${esc(w.n || 'Area pedonale')} · pedonale: motorino spento e a mano`, { sticky: true }).addTo(pedLayer);
 }
+D.ped.forEach(drawPed);
 for (const z of ZTL) L.polygon(circle(z, 48), { pane: 'outline', color: '#ff9f1a', weight: 2, dashArray: '6 6', fillColor: '#ff9f1a', fillOpacity: .06 })
   .bindTooltip(`ZTL nel ${esc(z.n)} · zona indicativa, controlla i varchi`, { sticky: true }).addTo(pedLayer);
 const fuelLayer = L.layerGroup();
@@ -1525,25 +1517,108 @@ for (const f of D.fuel) {
 }
 toggle($('#lBan'), banLayer); toggle($('#lPark'), parkLayer); toggle($('#lPed'), pedLayer); toggle($('#lFuel'), fuelLayer);
 const euro = x => x == null ? '–' : x.toLocaleString('it-IT', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const FUELP = {};
+function provAt(ll) {
+  let best = null, ba = 1e9;
+  for (const [k, p] of Object.entries(AUTO?.province || {})) { const [a, b, c, d] = p.bb; if (ll[0] >= a && ll[0] <= c && ll[1] >= b && ll[1] <= d && (c - a) * (d - b) < ba) { ba = (c - a) * (d - b); best = k; } }
+  return best;
+}
 function drawOfficialFuel() {
-  if (!AUTO?.distributori?.length) return;
+  if (!AUTO?.province || !map.hasLayer(fuelLayer)) return;
   fuelLayer.clearLayers();
+  if (map.getZoom() < 11) { toast('Avvicina la mappa per vedere i prezzi dei distributori'); return; }
+  const b = map.getBounds().pad(.25);
+  const need = Object.keys(AUTO.province).filter(k => { const [a, w, n, e] = AUTO.province[k].bb; return !(n < b.getSouth() || a > b.getNorth() || e < b.getWest() || w > b.getEast()); });
+  const miss = need.filter(k => !FUELP[k]);
+  if (miss.length) Promise.all(miss.map(k => FUELP[k] = fetch(`prezzi/${k}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => (FUELP[k] = j || { distributori: [] })))).then(drawOfficialFuel);
   const v = veh(), k = v.f === 'diesel' ? 'g' : 'b';
-  const all = AUTO.distributori.map(d => d[k + 's'] ?? d[k + 'v']).filter(Boolean).sort((a, b) => a - b);
-  const cheap = all[Math.floor(all.length * .2)] ?? 0;
-  for (const d of AUTO.distributori) {
-    const pr = d[k + 's'] ?? d[k + 'v'], title = d.br && d.br !== 'Pompe Bianche' ? d.br : (d.n || 'Distributore');
-    const icon = pr ? L.divIcon({ className: '', html: `<div class="ppin ${pr <= cheap ? 'low' : ''}">${euro(pr).slice(0, 4)}</div>`, iconSize: [0, 0] }) : fuelIcon;
-    L.marker([d.la, d.lo], { icon, title }).bindPopup(() => `<div class="pop"><h3>${esc(title)}</h3><p>${esc(d.a)}, ${esc(d.c)}</p>
-      <p>Benzina self <b>${euro(d.bs)}</b> · servito ${euro(d.bv)}<br>Gasolio self <b>${euro(d.gs)}</b> · servito ${euro(d.gv)}</p>
-      <p class="note">Fonte: <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti" target="_blank" rel="noopener">MIMIT – Osservaprezzi carburanti</a>, dati del ${esc(AUTO.estrazione.split('-').reverse().join('/'))}</p>
-      <div class="acts"><button class="btn2" data-act="to" data-ll="${d.la},${d.lo}" data-name="${esc(title + ', ' + d.c)}">Portami qui</button></div></div>`).addTo(fuelLayer);
+  for (const pk of need) {
+    const ds = FUELP[pk]?.distributori; if (!ds) continue;
+    const all = ds.map(d => d[k + 's'] ?? d[k + 'v']).filter(Boolean).sort((a, b) => a - b), cheap = all[Math.floor(all.length * .2)] ?? 0;
+    for (const d of ds) {
+      if (!b.contains([d.la, d.lo])) continue;
+      const pr = d[k + 's'] ?? d[k + 'v'], title = d.br && d.br !== 'Pompe Bianche' ? d.br : (d.n || 'Distributore');
+      const icon = pr ? L.divIcon({ className: '', html: `<div class="ppin ${pr <= cheap ? 'low' : ''}">${euro(pr).slice(0, 4)}</div>`, iconSize: [0, 0] }) : fuelIcon;
+      L.marker([d.la, d.lo], { icon, title }).bindPopup(() => `<div class="pop"><h3>${esc(title)}</h3><p>${esc(d.a)}, ${esc(d.c)}</p>
+        <p>Benzina self <b>${euro(d.bs)}</b> · servito ${euro(d.bv)}<br>Gasolio self <b>${euro(d.gs)}</b> · servito ${euro(d.gv)}</p>
+        <p class="note">Fonte: <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti" target="_blank" rel="noopener">MIMIT – Osservaprezzi carburanti</a>, dati del ${esc(AUTO.estrazione.split('-').reverse().join('/'))}</p>
+        <div class="acts"><button class="btn2" data-act="to" data-ll="${d.la},${d.lo}" data-name="${esc(title + ', ' + d.c)}">Portami qui</button></div></div>`).addTo(fuelLayer);
+    }
   }
 }
 fetch('prezzi.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j?.media_self) return;
-  AUTO = j; showVeh(); drawOfficialFuel();
+  AUTO = j; curProv = provAt([map.getCenter().lat, map.getCenter().lng]); showVeh(); drawOfficialFuel();
 }).catch(() => {});
+$('#lFuel').addEventListener('click', () => setTimeout(drawOfficialFuel));
+map.on('moveend', () => {
+  const p = provAt([map.getCenter().lat, map.getCenter().lng]);
+  if (p && p !== curProv) { curProv = p; showVeh(); }
+  drawOfficialFuel(); loadArea();
+});
+
+/* ---------- outside Forlì-Cesena: data from OpenStreetMap for the area on screen ---------- */
+const PARK_Q = b => `nwr["amenity"="motorcycle_parking"](${b});nwr["amenity"="parking"]["motorcycle"~"yes|designated"](${b});nwr["amenity"="parking_space"]["parking_space"~"motorcycle|moped"](${b});`;
+const BAN_Q = b => `way["highway"~"^motorway(_link)?$"](${b});way["motorroad"="yes"](${b});way["moped"="no"]["highway"~"^(trunk|trunk_link|primary|primary_link|secondary)$"](${b});`;
+const seenOsm = new Set();
+function addParks(els, all) {
+  const have = new Set(parkings.map(p => p.id)); let n = 0;
+  for (const x of els) {
+    const t = x.tags || {}; if (!/parking/.test(t.amenity || '')) continue;
+    const la = x.lat ?? x.center?.lat ?? (x.bounds && (x.bounds.minlat + x.bounds.maxlat) / 2), lo = x.lon ?? x.center?.lon ?? (x.bounds && (x.bounds.minlon + x.bounds.maxlon) / 2);
+    if (!la) continue; n++;
+    const id = x.type[0] + x.id; if (have.has(id) || (!all && inProvince(la, lo))) continue; have.add(id);
+    parkings.push({ id, la, lo, n: t.name || '', c: /^\d+$/.test(t.capacity || '') ? +t.capacity : null, cov: t.covered === 'yes', fee: t.fee === 'yes', t: t['addr:city'] || '' });
+  }
+  return n;
+}
+function addOsmWays(els) {
+  const ban = [];
+  for (const x of els) {
+    if (x.type !== 'way' || !x.geometry || seenOsm.has(x.id)) continue;
+    const t = x.tags || {}, g = x.geometry.map(p => [+p.lat.toFixed(5), +p.lon.toFixed(5)]);
+    if (inProvince(g[0][0], g[0][1]) && inProvince(g[g.length - 1][0], g[g.length - 1][1])) continue; // already in the built-in data
+    seenOsm.add(x.id);
+    if (t.highway === 'pedestrian') drawPed({ n: t.name || '', a: t.area === 'yes' ? 1 : 0, g });
+    else if (/^motorway/.test(t.highway) || t.motorroad === 'yes' || t.moped === 'no') ban.push({ r: t.ref || '', n: t.name || '', h: t.highway, tu: t.tunnel && t.tunnel !== 'no' ? 1 : 0, g });
+  }
+  addBanned(ban);
+}
+const tilesDone = new Set(), TS = .25; let tilesBusy = false;
+async function loadArea() {
+  if (tilesBusy || map.getZoom() < 12) return;
+  const b = map.getBounds(), keys = [];
+  for (let a = Math.floor(b.getSouth() / TS); a <= Math.floor(b.getNorth() / TS); a++) for (let o = Math.floor(b.getWest() / TS); o <= Math.floor(b.getEast() / TS); o++) {
+    const k = a + ':' + o;
+    if (tilesDone.has(k)) continue;
+    if ([[a, o], [a + 1, o], [a, o + 1], [a + 1, o + 1]].every(([p, q]) => inProvince(p * TS, q * TS))) { tilesDone.add(k); continue; }
+    keys.push([a, o, k]);
+  }
+  if (!keys.length || keys.length > 9) return;
+  tilesBusy = true;
+  const bb = [Math.min(...keys.map(k => k[0])) * TS, Math.min(...keys.map(k => k[1])) * TS, (Math.max(...keys.map(k => k[0])) + 1) * TS, (Math.max(...keys.map(k => k[1])) + 1) * TS].join(',');
+  const els = await overpass(`[out:json][timeout:40];(${BAN_Q(bb)}way["highway"="pedestrian"](${bb});${PARK_Q(bb)});out tags geom;`);
+  tilesBusy = false;
+  if (!els) return;
+  keys.forEach(k => tilesDone.add(k[2]));
+  addOsmWays(els); addParks(els, false); drawParks();
+  loadArea();
+}
+async function overpass(q) {
+  for (const h of ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    try { const r = await fetch(h, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (!r.ok) continue; const j = await r.json(); if (j.elements) return j.elements; } catch {}
+  }
+  return null;
+}
+/* banned roads along a route outside the built-in area: one small query around the route itself */
+async function banAlong(shapes) {
+  const pts = [];
+  for (const sh of shapes) { let acc = 1e9; sh.forEach((p, i) => { if (i) acc += dist(sh[i - 1], p); if (acc >= 400 || i === sh.length - 1) { pts.push(p); acc = 0; } }); }
+  if (pts.every(p => inProvince(p[0], p[1]))) return true;
+  const els = await Promise.race([overpass(`[out:json][timeout:25];(${BAN_Q('around:25,' + pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(','))});out tags geom;`), new Promise(r => setTimeout(() => r(null), 15000))]);
+  if (els) addOsmWays(els);
+  return !!els;
+}
 $('#veh').addEventListener('change', drawOfficialFuel);
 
 let noteLL = null;
