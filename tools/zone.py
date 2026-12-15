@@ -1,8 +1,11 @@
 """Scarica da OpenStreetMap strade vietate ai 50cc, aree pedonali e parcheggi moto
-per le province di Napoli e Roma e li salva in zone/XX.json (stesso formato di data.js)."""
-import json, time, urllib.parse, urllib.request
+per l'Emilia-Romagna e le province di Napoli e Roma e li salva in zone/XX.json (stesso formato di data.js)."""
+import json, os, time, urllib.parse, urllib.request
+
+os.makedirs('zone', exist_ok=True)
 
 ZONE = {  # sigla: (sud, ovest, nord, est)
+    'ER': (43.70, 9.19, 45.14, 12.76),  # tutta l'Emilia-Romagna
     'NA': (40.55, 13.85, 41.0, 14.62),
     'RM': (41.45, 11.70, 42.30, 13.30),
 }
