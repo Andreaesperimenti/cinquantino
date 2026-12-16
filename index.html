@@ -1536,6 +1536,8 @@ const routeLayer = L.layerGroup().addTo(map);
 /* BRouter (brouter.de) with the profile cinquantino.brf: motorways, trunk roads (superstrade), motorroad=yes,
    moped=no and closed roads cost "infinite", so they can never be part of a route.
    Valhalla then only describes that exact path in Italian (trace_route), without changing it. */
+// time limit for a request, also on older phones (iOS 15, old Android) that lack AbortSignal.timeout
+const tmo = ms => { if (AbortSignal.timeout) return AbortSignal.timeout(ms); const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 const BR = 'https://brouter.de/brouter';
 let brProf = (() => { try { const p = JSON.parse(localStorage.getItem('brProf2')); return p && Date.now() - p.t < 6 * 864e5 ? p.id : null; } catch { return null; } })();
 let brProfP = null;
@@ -1575,7 +1577,7 @@ async function brTry(idx, prof, a, b) {
   if (nz.length) u += '&nogos=' + nz.join('|');
   let r, t;
   for (let k = 0; ; k++) {
-    r = await fetch(u, { signal: AbortSignal.timeout(30000) }); t = await r.text();
+    r = await fetch(u, { signal: tmo(30000) }); t = await r.text();
     if (r.ok || k === 3 || !/watchdog|busy|overload/i.test(t) && r.status < 500) break;
     await new Promise(z => setTimeout(z, 700 + k * 700));
   }
@@ -1588,7 +1590,7 @@ async function narrate(shape) {
   // possible ban there, and the path is rejected (both maps must agree the moped can go everywhere)
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'motor_scooter', shape_match: 'map_snap',
     costing_options: { motor_scooter: { top_speed: 45 } }, directions_options: { language: 'it-IT', units: 'kilometers' } };
-  const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }).then(r => r.json());
+  const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tmo(20000) }).then(r => r.json());
   const t = j.trip; if (!t || t.legs.length !== 1) throw new Error('percorso non continuo');
   const vs = decode(t.legs[0].shape), L0 = pathLen(shape);
   if (dist(vs[0], shape[0]) > 80 || dist(vs[vs.length - 1], shape[shape.length - 1]) > 80 || Math.abs(t.summary.length * 1000 - L0) > Math.max(150, L0 * .06)) throw new Error('percorso non coincide');
@@ -1600,7 +1602,7 @@ const BAD_USE = ['emergency_access', 'cycleway', 'mountain_bike', 'sidewalk', 'f
 async function verifyPath(shape) {
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'auto', shape_match: 'map_snap',
     filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names'], action: 'include' } };
-  const j = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }).then(r => r.json());
+  const j = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tmo(20000) }).then(r => r.json());
   const e = j.edges; if (!e || !e.length) throw new Error('verifica non disponibile');
   const bad = e.filter((x, i) => (BAD_CLASS.includes(x.road_class) || BAD_USE.includes(x.use)) && !((i === 0 || i === e.length - 1) && x.length < 0.06));
   if (bad.length) { console.warn('scartato', bad); return false; }
@@ -1614,8 +1616,11 @@ async function checkPath(sh) {
 async function safeTrips(go) {
   go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
   brFrom = 0; brTo = 0;
-  let prof = await brProfile(), first;
+  const slow = setTimeout(() => { if (/Calcolo percorso sicuro/.test(go.textContent)) go.innerHTML = '<span class="spin"></span>Il server è lento, attendo ancora…'; }, 8000);
+  let prof, first;
+  try { prof = await brProfile(); } catch (e) { clearTimeout(slow); throw e; }
   try { first = await brRoute(0, prof); } catch (e) { if (/island|not mapped/i.test(e.message)) throw e; prof = await brProfile(true); first = await brRoute(0, prof); }
+  clearTimeout(slow);
   go.innerHTML = '<span class="spin"></span>Verifico ogni strada…';
   const c = await checkPath(first);
   if (!c) { const e = new Error('nessun percorso verificato'); e.final = true; throw e; }
@@ -1657,7 +1662,7 @@ async function route() {
     // 2) only if that service is down: Valhalla, excluding every banned stretch it touches and asking again
     if (!trips) {
       for (let k = 0; k < 6; k++) {
-        const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)), { signal: AbortSignal.timeout(20000) });
+        const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)), { signal: tmo(20000) });
         const j = await r.json();
         if (!j.trip) { if (trips) break; throw new Error(j.error || 'nessun percorso'); }
         trips = [j.trip, ...(j.alternates || []).map(a => a.trip)];
