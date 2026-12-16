@@ -1964,7 +1964,12 @@ function loadZones() {
     zoneGet(k);
   }
 }
-const zoneP = {};
+const zoneP = {}, idsP = {};
+function idsGet(k) { // only the ids of a region's banned roads: a small file, enough for the final check
+  if (zoneIds.has(k)) return Promise.resolve(true);
+  return idsP[k] || (idsP[k] = fetch(`zone/${k}-ids.json`).then(r => r.ok ? r.json() : Promise.reject()).then(a => { a.forEach(id => banIds.add(id)); zoneIds.add(k); return true; })
+    .catch(() => zoneGet(k).then(ok => ok && zoneIds.has(k))).finally(() => delete idsP[k]));
+}
 function zoneGet(k) { // loads a region file once; resolves true when its data is on the map
   if (zoneP[k]) return zoneP[k];
   zoneDone.add(k);
@@ -2034,11 +2039,14 @@ async function loadArea() {
   addOsmWays(els); addParks(els, false); drawParks();
   loadArea();
 }
-async function overpass(q) {
-  for (const h of ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-    try { const r = await fetch(h, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (!r.ok) continue; const j = await r.json(); if (j.elements) return j.elements; } catch {}
-  }
-  return null;
+// the three public servers are asked together: the first good answer wins, the others are cancelled
+async function overpass(q, ms = 12000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  const ask = h => fetch(h, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac.signal })
+    .then(r => r.ok ? r.json() : Promise.reject()).then(j => j.elements || Promise.reject());
+  const any = ps => new Promise((ok, no) => { let n = ps.length; ps.forEach(p => p.then(ok, () => --n || no())); }); // also on older phones
+  try { return await any(['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'].map(ask)); }
+  catch { return null; } finally { clearTimeout(t); ac.abort(); }
 }
 /* banned roads along a route outside the built-in area: one small query around the route itself */
 async function banAlong(shapes) {
@@ -2047,8 +2055,8 @@ async function banAlong(shapes) {
   // the whole route inside Emilia-Romagna, Napoli or Roma: the downloaded files already have every banned road
   const need = new Set(); let inside = true;
   for (const p of pts) { const k = Object.keys(ZONE).find(k => { const z = ZONE[k]; return p[0] >= z[0] && p[0] <= z[2] && p[1] >= z[1] && p[1] <= z[3]; }); if (!k) { inside = false; break; } need.add(k); }
-  if (inside && (await Promise.all([...need].map(zoneGet))).every(Boolean) && [...need].every(k => zoneIds.has(k))) return true;
-  const els = await Promise.race([overpass(`[out:json][timeout:25];(${BAN_Q('around:25,' + pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(','))});out tags geom;`), new Promise(r => setTimeout(() => r(null), 15000))]);
+  if (inside && (await Promise.all([...need].map(idsGet))).every(Boolean)) return true;
+  const els = await Promise.race([overpass(`[out:json][timeout:25];(${BAN_Q('around:25,' + pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(','))});out tags geom;`, 8000), new Promise(r => setTimeout(() => r(null), 8000))]);
   if (els) addOsmWays(els);
   return !!els;
 }

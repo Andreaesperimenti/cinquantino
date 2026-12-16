@@ -108,6 +108,8 @@ for sig, (s, w, n, e) in ZONE.items():
     out = {'zona': sig, 'bb': [s, w, n, e], 'data': time.strftime('%Y-%m-%d'),
            'banned': banned, 'ped': ped, 'parking': parking}
     json.dump(out, open(f'zone/{sig}.json', 'w'), separators=(',', ':'))
+    # small file with only the ids of the banned roads: the app checks a route with it in a moment
+    json.dump(sorted({b['id'] for b in out['banned'] if b.get('id')}), open(f'zone/{sig}-ids.json', 'w'), separators=(',', ':'))
     print(sig, len(banned), 'strade vietate,', len(ped), 'pedonali,', len(parking), 'parcheggi')
     ok += 1
     time.sleep(30)
