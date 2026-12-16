@@ -36,7 +36,7 @@ def pt(la, lo):
 for sig, (s, w, n, e) in ZONE.items():
     bb = f'{s},{w},{n},{e}'
     els = overpass(f'''[out:json][timeout:300];
-(way["highway"~"^motorway(_link)?$"]({bb});way["motorroad"="yes"]["highway"]({bb});
+(way["highway"~"^(motorway|trunk)(_link)?$"]({bb});way["motorroad"="yes"]["highway"]({bb});
  way["moped"="no"]["highway"~"^(trunk|trunk_link|primary|secondary)$"]({bb}););out tags geom;
 way["highway"="pedestrian"]({bb});out tags geom;
 (nwr["amenity"="motorcycle_parking"]({bb});nwr["amenity"="parking"]["motorcycle"~"yes|designated"]({bb});

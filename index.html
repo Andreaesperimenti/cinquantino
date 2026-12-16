@@ -492,6 +492,20 @@ function segDist(p, a, b) {
   const t = l ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0;
   return [Math.hypot(ax + t * dx, ay + t * dy), Math.atan2(dy, dx)];
 }
+/* points of the route that ride on a banned road: used to exclude those roads and ask for a new route */
+function banPoints(shape) {
+  const out = []; let acc = 0;
+  for (let i = 1; i < shape.length; i++) {
+    const a = shape[i - 1], b = shape[i], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const cand = grid.get(Math.floor(mid[0] / G) + ':' + Math.floor(mid[1] / G)) || [];
+    const ang = Math.atan2((b[0] - a[0]), (b[1] - a[1]) * Math.cos(mid[0] * rad));
+    const hit = cand.some(([p, q]) => { const [d, sa] = segDist(mid, p, q); let da = Math.abs(((ang - sa) % Math.PI + Math.PI) % Math.PI); da = Math.min(da, Math.PI - da); return d < 8 && da < 0.3; });
+    if (!hit) { acc = 1e9; continue; }
+    acc += dist(a, b); if (acc >= 80) { out.push(mid); acc = 0; }
+  }
+  return out;
+}
+const square = (p, m = 9) => { const dy = m / 111320, dx = m / (111320 * Math.cos(p[0] * rad)); return [[p[1] - dx, p[0] - dy], [p[1] + dx, p[0] - dy], [p[1] + dx, p[0] + dy], [p[1] - dx, p[0] + dy], [p[1] - dx, p[0] - dy]]; };
 /* metres of the route running along (parallel & within 10 m of) a banned road */
 function bannedLength(shape) {
   // only continuous stretches > 150 m count: short touches are bridges, crossings and frontage roads
@@ -532,7 +546,7 @@ function setTiles() {
 /* the base map does not show roads closed to 50cc: motorways with their ramps, and expressways (motorroad) */
 function hideBannedRoads(gl) {
   const st = gl.getStyle(); if (!st?.layers?.length || gl.__hid) return; gl.__hid = true;
-  const keep = ['all', ['!=', ['get', 'class'], 'motorway'], ['!=', ['coalesce', ['get', 'expressway'], 0], 1]];
+  const keep = ['all', ['match', ['get', 'class'], ['motorway', 'trunk'], false, true], ['!=', ['coalesce', ['get', 'expressway'], 0], 1]];
   for (const l of st.layers) {
     if (l['source-layer'] !== 'transportation' && l['source-layer'] !== 'transportation_name') continue;
     try { gl.setFilter(l.id, l.filter ? ['all', l.filter, keep] : keep); } catch {}
@@ -1491,15 +1505,25 @@ async function route() {
     exclude_polygons: avoidZtl ? ZTL.filter(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r).map(z => circle(z).map(([la, lo]) => [lo, la])) : [],
     directions_options: { language: 'it-IT', units: 'kilometers' } };
   try {
-    const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)));
-    const j = await r.json();
-    if (!j.trip) throw new Error(j.error || 'nessun percorso');
-    const trips = [j.trip, ...(j.alternates || []).map(a => a.trip)], shapes = trips.map(t => decode(t.legs[0].shape));
-    go.innerHTML = '<span class="spin"></span>Controllo strade vietate…';
-    if (!(await banAlong(shapes))) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
+    let trips, shapes, checked = true;
+    // the routing service does not know every ban: if a route touches a banned road, that road is excluded and the route asked again
+    for (let k = 0; k < 4; k++) {
+      const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)));
+      const j = await r.json();
+      if (!j.trip) { if (trips) break; throw new Error(j.error || 'nessun percorso'); }
+      trips = [j.trip, ...(j.alternates || []).map(a => a.trip)]; shapes = trips.map(t => decode(t.legs[0].shape));
+      go.innerHTML = '<span class="spin"></span>Controllo strade vietate…';
+      if (!(await banAlong(shapes))) checked = false;
+      const bad = banPoints(shapes[0]).filter(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60);
+      if (!bad.length || k === 3) break;
+      go.innerHTML = '<span class="spin"></span>Evito le strade vietate…';
+      body.exclude_polygons = body.exclude_polygons.concat(bad.slice(0, 60).map(p => square(p)));
+    }
+    if (!checked) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
     state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: bannedLength(shapes[i]) }));
     // safest first: discard routes using banned roads when an alternative exists
     state.routes.sort((a, b) => (a.ban.m > 0) - (b.ban.m > 0));
+    if (state.routes[0].ban.m === 0) state.routes = state.routes.filter(x => x.ban.m === 0); // never offer a route on banned roads when a clean one exists
     state.sel = 0; drawRoute(!navOn);
   } catch (e) {
     toast('Nessun percorso per 50cc trovato tra questi punti. ' + (e.message && e.message.length < 80 ? '(' + e.message + ')' : ''), 5000);
@@ -1668,7 +1692,7 @@ map.on('moveend', () => {
 
 /* ---------- outside Forlì-Cesena: data from OpenStreetMap for the area on screen ---------- */
 const PARK_Q = b => `nwr["amenity"="motorcycle_parking"](${b});nwr["amenity"="parking"]["motorcycle"~"yes|designated"](${b});nwr["amenity"="parking_space"]["parking_space"~"motorcycle|moped"](${b});`;
-const BAN_Q = b => `way["highway"~"^motorway(_link)?$"](${b});way["motorroad"="yes"](${b});way["moped"="no"]["highway"~"^(trunk|trunk_link|primary|primary_link|secondary)$"](${b});`;
+const BAN_Q = b => `way["highway"~"^(motorway|trunk)(_link)?$"](${b});way["motorroad"="yes"](${b});way["moped"="no"]["highway"~"^(trunk|trunk_link|primary|primary_link|secondary)$"](${b});`;
 const seenOsm = new Set();
 function addParks(els, all) {
   const have = new Set(parkings.map(p => p.id)); let n = 0;
@@ -1723,10 +1747,9 @@ async function overpass(q) {
 async function banAlong(shapes) {
   const pts = [];
   for (const sh of shapes) { let acc = 1e9; sh.forEach((p, i) => { if (i) acc += dist(sh[i - 1], p); if (acc >= 400 || i === sh.length - 1) { pts.push(p); acc = 0; } }); }
-  if (pts.every(p => inProvince(p[0], p[1]))) return true;
   // the whole route inside Emilia-Romagna, Napoli or Roma: the downloaded files already have every banned road
   const need = new Set(); let inside = true;
-  for (const p of pts) { if (inProvince(p[0], p[1])) continue; const k = Object.keys(ZONE).find(k => { const z = ZONE[k]; return p[0] >= z[0] && p[0] <= z[2] && p[1] >= z[1] && p[1] <= z[3]; }); if (!k) { inside = false; break; } need.add(k); }
+  for (const p of pts) { const k = Object.keys(ZONE).find(k => { const z = ZONE[k]; return p[0] >= z[0] && p[0] <= z[2] && p[1] >= z[1] && p[1] <= z[3]; }); if (!k) { inside = false; break; } need.add(k); }
   if (inside && (await Promise.all([...need].map(zoneGet))).every(Boolean)) return true;
   const els = await Promise.race([overpass(`[out:json][timeout:25];(${BAN_Q('around:25,' + pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(','))});out tags geom;`), new Promise(r => setTimeout(() => r(null), 15000))]);
   if (els) addOsmWays(els);
