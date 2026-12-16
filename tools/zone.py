@@ -14,7 +14,7 @@ HOSTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.syste
 
 
 def overpass(q):
-    for i in range(6):
+    for i in range(9):
         h = HOSTS[i % len(HOSTS)]
         try:
             req = urllib.request.Request(h, data=urllib.parse.urlencode({'data': q}).encode(),
@@ -25,22 +25,27 @@ def overpass(q):
             print('vuoto da', h)
         except Exception as e:
             print('errore', h, e)
-        time.sleep(20)
-    raise SystemExit('Overpass non raggiungibile')
+        time.sleep(30 + 15 * i)
+    raise RuntimeError('Overpass non raggiungibile')
 
 
 def pt(la, lo):
     return [round(la, 5), round(lo, 5)]
 
 
+ok = 0
 for sig, (s, w, n, e) in ZONE.items():
     bb = f'{s},{w},{n},{e}'
-    els = overpass(f'''[out:json][timeout:300];
+    try:
+        els = overpass(f'''[out:json][timeout:300];
 (way["highway"~"^(motorway|trunk)(_link)?$"]({bb});way["motorroad"="yes"]["highway"]({bb});
  way["moped"="no"]["highway"~"^(trunk|trunk_link|primary|secondary)$"]({bb}););out tags geom;
 way["highway"="pedestrian"]({bb});out tags geom;
 (nwr["amenity"="motorcycle_parking"]({bb});nwr["amenity"="parking"]["motorcycle"~"yes|designated"]({bb});
  nwr["amenity"="parking_space"]["parking_space"~"motorcycle|moped"]({bb}););out tags center;''')
+    except RuntimeError as ex:
+        print(sig, 'non aggiornata, restano i dati precedenti:', ex)
+        continue
     banned, ped, parking, seen = [], [], [], set()
     for x in els:
         t = x.get('tags', {})
@@ -67,4 +72,7 @@ way["highway"="pedestrian"]({bb});out tags geom;
            'banned': banned, 'ped': ped, 'parking': parking}
     json.dump(out, open(f'zone/{sig}.json', 'w'), separators=(',', ':'))
     print(sig, len(banned), 'strade vietate,', len(ped), 'pedonali,', len(parking), 'parcheggi')
+    ok += 1
     time.sleep(30)
+if not ok:
+    raise SystemExit('nessuna zona aggiornata')
