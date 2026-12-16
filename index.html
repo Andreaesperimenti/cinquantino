@@ -496,8 +496,9 @@ function decode(str, p = 6) {
 }
 
 /* banned road index (grid of segments, ~1km cells) */
-const grid = new Map(), G = 0.01;
+const grid = new Map(), G = 0.01, banIds = new Set(); // exact OpenStreetMap ids of every banned road
 function indexBanned(list) {
+  for (const road of list) if (road.id) banIds.add(road.id);
   for (const road of list) if (!road.tu) for (let i = 1; i < road.g.length; i++) {
     const a = road.g[i - 1], b = road.g[i];
     const keys = new Set([Math.floor(a[0] / G) + ':' + Math.floor(a[1] / G), Math.floor(b[0] / G) + ':' + Math.floor(b[1] / G)]);
@@ -1601,17 +1602,21 @@ const BAD_CLASS = ['motorway', 'trunk'];
 const BAD_USE = ['emergency_access', 'cycleway', 'mountain_bike', 'sidewalk', 'footway', 'steps', 'path', 'pedestrian', 'bridleway', 'elevator', 'escalator', 'platform', 'rest_area', 'service_area', 'construction', 'rail', 'bus'];
 async function verifyPath(shape) {
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'auto', shape_match: 'map_snap',
-    filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names'], action: 'include' } };
+    filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names', 'edge.way_id'], action: 'include' } };
   const j = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tmo(20000) }).then(r => r.json());
   const e = j.edges; if (!e || !e.length) throw new Error('verifica non disponibile');
   const bad = e.filter((x, i) => (BAD_CLASS.includes(x.road_class) || BAD_USE.includes(x.use)) && !((i === 0 || i === e.length - 1) && x.length < 0.06));
   if (bad.length) { console.warn('scartato', bad); return false; }
-  return true;
+  return e.map(x => x.way_id);
 }
+// third check: is any road of the path, by its exact id, in the list of banned roads?
+const bannedOn = ids => ids.filter(id => banIds.has(id));
 // all the checks of one path at the same time: second map (road types), directions on the whole path, banned-road data
 async function checkPath(sh) {
-  const [ok, t, ban] = await Promise.all([verifyPath(sh).catch(() => false), narrate(sh).catch(() => null), banAlong([sh]).catch(() => false)]);
-  return ok && t ? { t, ban } : null;
+  const [ids, t, ban] = await Promise.all([verifyPath(sh).catch(() => false), narrate(sh).catch(() => null), banAlong([sh]).catch(() => false)]);
+  if (!ids || !t) return null;
+  const hit = bannedOn(ids); if (hit.length) { console.warn('strade vietate', hit); return null; }
+  t.ids = ids; return { t, ban };
 }
 async function safeTrips(go) {
   go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
@@ -1637,8 +1642,7 @@ async function moreAlts(run, prof) {
     if (state.routes.some(x => Math.abs(pathLen(x.shape) - l) < l * .01)) continue;
     const c = await checkPath(sh);
     if (!c || run !== routeRun || navOn) continue;
-    const r = { t: c.t, shape: sh, ban: bannedLength(sh) };
-    if (r.ban.m || banPoints(sh).some(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60)) continue;
+    const r = { t: c.t, shape: sh, ban: { m: 0, hits: [] } };
     const cur = state.routes[state.sel];
     state.routes.push(r); state.routes.sort((a, b) => a.t.summary.time - b.t.summary.time);
     state.sel = state.routes.indexOf(cur); drawRoute(false, true);
@@ -1675,6 +1679,7 @@ async function route() {
     let shapes = trips.map(t => decode(t.legs[0].shape));
     if (!trips.verified) {
       const ok = await Promise.all(shapes.map(sh => verifyPath(sh).catch(() => false)));
+      ok.forEach((ids, i) => { if (ids) trips[i].ids = ids; });
       trips = trips.filter((_, i) => ok[i]); shapes = shapes.filter((_, i) => ok[i]);
       if (!trips.length) throw new Error('i percorsi trovati non hanno superato la verifica delle strade');
     }
@@ -1683,9 +1688,8 @@ async function route() {
     if (!(trips.verified ? trips.banOk : await banAlong(shapes))) checked = false;
     if (!checked && !trips.verified) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
     if (run !== routeRun) return; // a newer calculation has started: this result is old
-    state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: bannedLength(shapes[i]) }));
-    // a route touching a banned road is never offered
-    state.routes = state.routes.filter(x => x.ban.m === 0 && !banPoints(x.shape).some(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60));
+    // a route running on any banned road (matched by its exact id, not by distance: a legal road next to a banned one is fine) is never offered
+    state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: { m: 0, hits: [] } })).filter(x => x.t.ids && !bannedOn(x.t.ids).length);
     if (!state.routes.length) { backRoute(); throw new Error('ogni strada possibile passa su tratti vietati ai 50cc'); }
     state.routes.sort((a, b) => a.t.summary.time - b.t.summary.time);
     state.sel = 0; drawRoute(!navOn);
@@ -1900,7 +1904,7 @@ function addOsmWays(els) {
     if (inProvince(g[0][0], g[0][1]) && inProvince(g[g.length - 1][0], g[g.length - 1][1])) continue; // already in the built-in data
     seenOsm.add(x.id);
     if (t.highway === 'pedestrian') drawPed({ n: t.name || '', a: t.area === 'yes' ? 1 : 0, g });
-    else if (/^motorway/.test(t.highway) || t.motorroad === 'yes' || t.moped === 'no') ban.push({ r: t.ref || '', n: t.name || '', h: t.highway, tu: t.tunnel && t.tunnel !== 'no' ? 1 : 0, g });
+    else if (/^(motorway|trunk)/.test(t.highway) || t.motorroad === 'yes' || t.moped === 'no') ban.push({ id: x.id, r: t.ref || '', n: t.name || '', h: t.highway, tu: t.tunnel && t.tunnel !== 'no' ? 1 : 0, g });
   }
   addBanned(ban);
 }

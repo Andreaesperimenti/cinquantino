@@ -52,7 +52,7 @@ way["highway"="pedestrian"]({bb});out tags geom;
             if t['highway'] == 'pedestrian':
                 ped.append({'n': t.get('name', ''), 'a': 1 if t.get('area') == 'yes' else 0, 'g': g})
             else:
-                banned.append({'r': (t.get('ref') or '').split(';')[0].replace(' ', ''), 'n': t.get('name', ''),
+                banned.append({'id': x['id'], 'r': (t.get('ref') or '').split(';')[0].replace(' ', ''), 'n': t.get('name', ''),
                                'h': t['highway'], 'tu': 1 if t.get('tunnel') in ('yes', 'building_passage') else 0, 'g': g})
         elif 'parking' in t.get('amenity', ''):
             la = x.get('lat') or x.get('center', {}).get('lat')
