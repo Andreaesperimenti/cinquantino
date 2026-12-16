@@ -247,8 +247,7 @@ body.hasRoute #f{display:none!important}
 .disc{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.4}
 .disc b{color:var(--ink)}
 .lnk{border:0;background:none;padding:0;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-.discbox{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#ff9f1a 16%,var(--bg));font-size:14px}
-.discbox p{margin:6px 0 0}
+.discp{margin:0 0 12px;font-size:14px;color:var(--mute)}.discp b{color:var(--ink)}
 #discDlg p{color:var(--ink);font-size:15px;line-height:1.45}
 .go.start{margin:0 0 12px;height:58px;font-size:18px;border-radius:16px;background:var(--ok)}
 .optd{margin-top:10px}.optd summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
@@ -265,7 +264,7 @@ body.hasRoute #f{display:none!important}
 #navBar button{height:56px;min-width:56px;border:0;border-radius:16px;background:var(--soft);color:var(--ink);display:grid;place-items:center}
 #navBar button[aria-pressed=false]{opacity:.6}
 #navBar .stop{background:var(--ban);color:#fff;display:flex;gap:8px;align-items:center;padding:0 20px;font-size:17px;font-weight:800}
-#navCenter{position:fixed;z-index:1100;left:50%;transform:translateX(-50%);bottom:110px;height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--brand);color:#fff;font-weight:800;display:flex;gap:8px;align-items:center;box-shadow:var(--shadow)}
+#navCenter{position:fixed;z-index:1100;left:calc(14px + env(safe-area-inset-left));bottom:calc(104px + env(safe-area-inset-bottom));height:52px;padding:0 20px 0 16px;border:0;border-radius:26px;background:var(--panel);color:var(--brand);font-weight:800;font-size:16px;display:flex;gap:8px;align-items:center;box-shadow:var(--shadow)}
 #navCenter[hidden]{display:none}
 body.navigating #panel,body.navigating #tabs,body.navigating #tools,body.navigating #locBtn{display:none}
 body.navigating #navBar{display:flex}
@@ -274,7 +273,7 @@ body.navigating #navBar{display:flex}
   #nav b{font-size:20px}#nav span{font-size:14px}
   #navBar{left:calc(10px + env(safe-area-inset-left));bottom:10px;transform:none;width:300px;padding:8px 8px 8px 12px}
   #navBar button{height:48px;min-width:48px}#navBar .stop{padding:0 14px}
-  #navCenter{left:auto;right:16px;transform:none;bottom:16px}
+  #navCenter{left:auto;right:16px;bottom:16px}
   body.navigating #toast{left:auto;right:12px;transform:none;bottom:16px;max-width:calc(100% - 340px)}
 }
 body.explore #tabs,body.explore #locBtn{display:none}
@@ -340,7 +339,6 @@ body.explore #tabs,body.explore #locBtn{display:none}
       <div class="alts" id="alts"></div>
       <div class="fuelEst" id="fuelEst"></div>
       <div class="safe" id="safe"></div>
-      <p class="disc"><b>Importante:</b> può esserci una piccola percentuale di errore nelle mappe. Guarda sempre i cartelli: valgono più dell’app. <button type="button" class="lnk" id="discMore">Leggi l’avviso</button></p>
       <div class="acts">
         
         <button class="btn2" id="favBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Salva meta</button>
@@ -398,9 +396,9 @@ body.explore #tabs,body.explore #locBtn{display:none}
 
     <section data-tab="safe" class="sec saf" id="safety">
       <h2>Sicurezza <span>consigli e promemoria</span></h2>
-      <div class="discbox"><b>Avviso importante sui percorsi</b><p>Cinquantino calcola i percorsi solo su strade consentite ai 50cc e li controlla su due mappe diverse, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p></div>
       <div class="sos"><div><small>Emergenza: numero unico</small><b><a href="tel:112">112</a></b><small>Chiama il 112 (numero unico europeo) se ci sono feriti o pericolo.</small></div><button type="button" id="copyPos">Copia la mia posizione</button></div>
       <details open><summary>Prima di partire <span id="ckCount"></span></summary><div class="ckl" id="checklist"></div></details>
+      <details><summary>Avviso sui dati delle mappe</summary><p class="discp">Cinquantino calcola i percorsi solo su strade consentite ai 50cc e li controlla su due mappe diverse, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p></details>
       <div id="safList"></div>
       <p class="note">Promemoria generali, non sostituiscono il Codice della Strada: in caso di dubbio vale la segnaletica e le regole in vigore.</p>
     </section>
@@ -428,7 +426,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
 
 <div id="nav" role="status"><div class="ico" id="navIco"></div><div><b id="navDist"></b><span id="navTxt"></span></div></div>
 <div id="navBar"><div class="eta"><b id="navEta">In attesa del GPS…</b><small id="navLeft"></small></div><button id="navVoice" type="button" aria-pressed="true" aria-label="Disattiva voce"></button><button id="navStop" type="button" class="stop" aria-label="Esci dalla navigazione"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Esci</button></div>
-<button id="navCenter" type="button" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 19-8-4-8 4z"/></svg>Ricentra</button>
+<button id="navCenter" type="button" hidden aria-label="Riposiziona sulla tua posizione"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 19-8-4-8 4z"/></svg>Riposiziona</button>
 <div id="hud" aria-live="polite">
   <div class="top"><div class="lvl" id="hLvl">1</div><div style="flex:1"><div class="rank" id="hRank"></div><div class="bar"><i id="hBar"></i></div><small id="hXp" style="opacity:.7"></small></div></div>
   <div class="stats"><div><b id="hPct">0%</b><span>provincia esplorata</span></div><div><b id="hPlaces">0/0</b><span>luoghi scoperti</span></div><div><b id="hKm">0 km</b><span>percorsi</span></div></div>
@@ -437,9 +435,9 @@ body.explore #tabs,body.explore #locBtn{display:none}
 </div>
 <div id="toast" role="status"><span id="toastT"></span><button type="button" id="toastB" hidden></button></div>
 <div class="dlg" id="discDlg" role="dialog" aria-modal="true" aria-labelledby="discT"><div>
-  <h3 id="discT">Prima di partire</h3>
-  <p>Cinquantino calcola i percorsi solo su strade consentite ai 50cc e li controlla su due mappe diverse, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p>
-  <div class="acts"><button class="go" type="button" id="discOk">Ho capito, guarderò i cartelli</button></div>
+  <h3 id="discT">Un’ultima cosa</h3>
+  <p>I percorsi usano solo strade consentite ai 50cc e sono controllati su due mappe, ma le mappe possono avere qualche piccolo errore. <b>I cartelli stradali valgono sempre più dell’app.</b></p>
+  <div class="acts"><button class="go" type="button" id="discOk">Ho capito</button></div>
 </div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
   <h3 id="dlgT">Segnala un parcheggio moto</h3>
@@ -790,7 +788,12 @@ $('#locBtn').onclick = async () => {
   try { const ll = await locate(); follow = true; $('#locBtn').classList.add('on'); map.setView(ll, Math.max(map.getZoom(), 16)); watchMe(true); }
   catch { toast('Posizione non disponibile: consenti l’accesso alla posizione'); }
 };
-map.on('dragstart', () => { follow = false; $('#locBtn').classList.remove('on'); if (UI.nav) { navFollow = false; $('#navCenter').hidden = false; } });
+function userMoved() { follow = false; $('#locBtn').classList.remove('on'); if (UI.nav && navFollow) { navFollow = false; $('#navCenter').hidden = false; } }
+map.on('dragstart', userMoved);
+const mapEl = map.getContainer();
+mapEl.addEventListener('touchstart', e => { if (e.touches.length > 1) userMoved(); }, { passive: true }); // pinch to zoom
+mapEl.addEventListener('wheel', userMoved, { passive: true });
+mapEl.addEventListener('dblclick', userMoved);
 document.addEventListener('visibilitychange', () => { if (document.hidden) watchMe(false); else if (follow) watchMe(true); });
 $('#swap').onclick = () => { const a = state.from, b = state.to; setPoint('from', b); setPoint('to', a, true); };
 
@@ -1679,7 +1682,7 @@ function drawRoute(fit) {
   const ok = r.ban.m === 0;
   safe.className = 'safe' + (ok ? '' : ' warn');
   safe.innerHTML = ok
-    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${'#14a06b'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><b>Percorso verificato per il 50cc.</b> Calcolato solo su strade consentite e ricontrollato su due mappe diverse: nessuna autostrada, superstrada o strada vietata ai ciclomotori. Rispetta sempre la segnaletica.</div>`
+    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${'#14a06b'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><b>Percorso verificato per il 50cc.</b> Calcolato solo su strade consentite e ricontrollato su due mappe diverse: nessuna autostrada, superstrada o strada vietata ai ciclomotori. Rispetta sempre la segnaletica. <button type="button" class="lnk" data-disc>Info</button></div>`
     : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8432f" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b>Attenzione:</b> circa ${fmtKm(r.ban.m)} vicino a ${esc(r.ban.hits.join(', '))}. Potrebbe essere una complanare: verifica la segnaletica o scegli un'alternativa.</div>`;
 
   const through = ZTL.filter(z => r.shape.some(q => dist(q, z.c) < z.r));
@@ -2065,7 +2068,7 @@ function onPosition(p) {
 }
 
 let discNav = false;
-$('#discMore').onclick = () => { discNav = false; $('#discOk').textContent = 'Ho capito'; $('#discDlg').classList.add('on'); };
+document.addEventListener('click', e => { if (!e.target.closest('[data-disc]')) return; discNav = false; $('#discOk').textContent = 'Ho capito'; $('#discDlg').classList.add('on'); });
 $('#discOk').onclick = () => {
   $('#discDlg').classList.remove('on');
   store.set('discOk', true);
@@ -2073,7 +2076,7 @@ $('#discOk').onclick = () => {
 };
 $('#navBtn').onclick = async () => {
   if (!state.routes.length) return;
-  if (!store.get('discOk', false)) { discNav = true; $('#discOk').textContent = 'Ho capito, guarderò i cartelli'; $('#discDlg').classList.add('on'); return; }
+  if (!store.get('discOk', false)) { discNav = true; $('#discOk').textContent = 'Ho capito'; $('#discDlg').classList.add('on'); return; }
   if (!navigator.geolocation) return toast('Posizione non disponibile su questo dispositivo');
   navOn = true; UI.nav = true; navFollow = true; said.clear(); routeKey = ''; followed = false;
   $('#nav').classList.add('on'); document.body.classList.add('navigating'); $('#tools').classList.remove('open');
