@@ -1558,12 +1558,25 @@ setTimeout(() => brProfile().catch(() => {}), 1500); // ready before the first c
 // start or end inside a place a moped cannot enter (pedestrian zone, closed area): use the nearest allowed road
 const NUDGE = [[0, 0]].concat([60, 150, 300].flatMap(m => [0, 45, 90, 135, 180, 225, 270, 315].map(a => [m, a])));
 const nudge = (p, [m, a]) => m ? [p[0] + m * Math.cos(a * rad) / 111320, p[1] + m * Math.sin(a * rad) / (111320 * Math.cos(p[0] * rad))] : p;
+// the map service (free, shared) refuses requests that come too close together: one at a time, with a short gap, and retry
+const VH = 'https://valhalla1.openstreetmap.de/';
+let vhLast = Promise.resolve();
+async function vh(path, body, ms = 20000) {
+  for (let t = 0; ; t++) {
+    const mine = vhLast.then(() => new Promise(r => setTimeout(r, 260)));
+    vhLast = mine.catch(() => {});
+    await mine;
+    const r = await fetch(VH + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tmo(ms) });
+    const txt = await r.text();
+    if ((r.status === 429 || /retry later/i.test(txt)) && t < 5) { await new Promise(z => setTimeout(z, 1000 * (t + 1))); continue; }
+    try { return JSON.parse(txt); } catch { throw new Error('servizio mappe non disponibile'); }
+  }
+}
 let brMovedTo = false, brFrom = 0, brTo = 0, brA = null, brB = null, brSnapped = false;
 // nearest road a moped may use (the map service's own answer), for a point in a field, a wood, a private area
 async function snapRoad(p) {
   try {
-    const j = await fetch('https://valhalla1.openstreetmap.de/locate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: tmo(10000),
-      body: JSON.stringify({ locations: [{ lat: p[0], lon: p[1] }], costing: 'motor_scooter' }) }).then(r => r.json());
+    const j = await vh('locate', { locations: [{ lat: p[0], lon: p[1], search_filter: { min_road_class: 'residential', max_road_class: 'primary' } }], costing: 'motor_scooter' }, 10000);
     const e = j[0] && j[0].edges && j[0].edges[0];
     return e ? [e.correlated_lat, e.correlated_lon] : p;
   } catch { return p; }
@@ -1631,7 +1644,7 @@ async function narrate1(shape, skip) {
     try {
       const body = { shape: clean.map(p => ({ lat: p[0], lon: p[1] })), costing, shape_match: 'map_snap',
         costing_options: { motor_scooter: { top_speed: 45 } }, directions_options: { language: 'it-IT', units: 'kilometers' } };
-      const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tmo(20000) }).then(r => r.json());
+      const j = await vh('trace_route', body);
       const t = j.trip; if (!t || t.legs.length !== 1) continue;
       const vs = decode(t.legs[0].shape);
       if (dist(vs[0], clean[0]) > 80 || dist(vs[vs.length - 1], clean[clean.length - 1]) > 80 || Math.abs(t.summary.length * 1000 - L0) > Math.max(150, L0 * .06)) continue;
@@ -1663,7 +1676,7 @@ async function verifyPath(shape) {
 async function verifyOnce(shape) {
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'auto', shape_match: 'map_snap',
     filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names', 'edge.way_id', 'matched.type'], action: 'include' } };
-  const j = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tmo(20000) }).then(r => r.json());
+  const j = await vh('trace_attributes', body);
   const e = j.edges; if (!e || !e.length) throw new Error('verifica non disponibile: ' + (j.error || ''));
   const bad = e.filter((x, i) => (BAD_CLASS.includes(x.road_class) || BAD_USE.includes(x.use)) && !((i === 0 || i === e.length - 1) && x.length < 0.06));
   if (bad.length) { console.warn('scartato', bad); return false; }
@@ -1715,10 +1728,14 @@ async function moreAlts(run, prof) {
 }
 async function valhallaTrips(body, go) {
   body = JSON.parse(JSON.stringify(body));
-  let trips;
+  let trips, snapped = false;
   for (let k = 0; k < 6; k++) {
-    const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)), { signal: tmo(20000) });
-    const j = await r.json();
+    let j = await vh('route', body);
+    if (!j.trip && !trips && !snapped) { // a point in a wood, on a track, in a closed area: start/arrive at the nearest ordinary road
+      snapped = true; body.locations.forEach(l => l.search_filter = { min_road_class: 'residential', max_road_class: 'primary' });
+      j = await vh('route', body);
+      if (j.trip) brMovedTo = true;
+    }
     if (!j.trip) { if (trips) break; throw new Error(j.error || 'nessun percorso'); }
     trips = [j.trip, ...(j.alternates || []).map(a => a.trip)];
     const bad = banPoints(decode(j.trip.legs[0].shape)).filter(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60);
@@ -1753,7 +1770,7 @@ async function route() {
     if (!res || res.e) {
       if (res && res.e) console.warn('BRouter', res.e);
       const vaP = valhallaTrips(body, go).then(t => ({ t }), e => ({ e }));
-      res = await new Promise(done => { let left = 2, err = null; for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (!err || x.e.final) err = x; if (--left === 0) done(err); }); });
+      res = await new Promise(done => { let left = 2, err = null; for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (!err || x.e.final) err = x; if (--left === 0) done(err); else setTimeout(() => done(err), 15000); }); });
     }
     if (!res.t) throw res.e;
     trips = res.t;
@@ -1766,14 +1783,23 @@ async function route() {
     state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: { m: 0, hits: [] } })).filter(x => x.t.ids && !bannedOn(x.t.ids).length);
     if (!state.routes.length) { backRoute(); throw new Error('ogni strada possibile passa su tratti vietati ai 50cc'); }
     state.routes.sort((a, b) => a.t.summary.time - b.t.summary.time);
+    { const sh = state.routes[0].shape; // a point in the sea or far from any road: say so, never offer a route that ends kilometres away
+      if (dist(sh[0], state.from.ll) > 1500) { backRoute(); throw new Error('far:partenza'); }
+      if (dist(sh[sh.length - 1], state.to.ll) > 1500) { backRoute(); throw new Error('far:arrivo'); } }
     state.sel = 0; drawRoute(!navOn);
     if (trips.prof) moreAlts(run, trips.prof);
     if (!navOn) { stat('route', true); const z = Object.keys(ZONE).find(k => { const b = ZONE[k], p = state.to.ll; return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }); stat('r-' + (z || 'IT')); }
-    if (brTo || brMovedTo) toast('L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 6000);
+    const end = state.routes[0].shape, off = Math.round(dist(end[end.length - 1], state.to.ll));
+    if (brTo || brMovedTo || off > 120) toast(off > 120 ? `Il punto di arrivo non è su una strada consentita ai 50cc: ti porto alla più vicina, a ${off >= 1000 ? (off / 1000).toFixed(1).replace('.', ',') + ' km' : off + ' m'} dal punto scelto.` : 'L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 7000);
   } catch (e) {
     if (run !== routeRun) return;
     stat('fail');
-    toast('Nessun percorso legale per 50cc trovato tra questi punti' + (e.message && e.message.length < 80 ? ': ' + e.message : '') + '. Prova un altro punto di partenza o di arrivo.', 7000);
+    const m = (e && e.message) || '';
+    if (/^far:/.test(m)) toast(`Il punto di ${m.slice(4)} è in mare o lontano da ogni strada (oltre 1,5 km): scegline uno su una strada.`, 8000);
+    else if (/no path|island|no track|no route|vietat|verifica delle strade|suitable edges|not mapped|position|datafile/i.test(m))
+      toast('Non esiste una strada consentita ai 50cc per questo tragitto: l’unico accesso è vietato ai ciclomotori, privato o sterrato. Scegli un punto vicino su una strada normale.', 9000);
+    else toast('I servizi delle mappe non rispondono in questo momento. Riprova tra qualche secondo.', 9000, 'Riprova', () => route());
+    console.warn('percorso non trovato:', m);
     if (navOn) say('Non trovo un percorso consentito ai cinquantini. Fermati in un posto sicuro.');
   } finally { if (run === routeRun) { go.disabled = false; go.textContent = 'Calcola percorso 50cc'; } }
 }
