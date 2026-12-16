@@ -240,6 +240,10 @@ body:not(.game) #lExp{display:none}
 #toast.on{display:flex;gap:12px;align-items:center}
 #toast button{border:0;border-radius:10px;background:var(--bg);color:var(--ink);font-weight:800;height:36px;padding:0 12px}
 #toast button[hidden]{display:none}
+.rbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rbar span{flex:1;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.back{height:46px;padding:0 16px 0 10px;border-radius:14px;border:0;background:var(--soft);color:var(--ink);font-weight:800;font-size:16px;display:inline-flex;align-items:center;gap:4px;flex:none}
+body.hasRoute #f{display:none!important}
 .go.start{margin:0 0 12px;height:58px;font-size:18px;border-radius:16px;background:var(--ok)}
 .optd{margin-top:10px}.optd summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
 .optd .opts{margin-top:4px}
@@ -324,6 +328,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
   </div>
   <div id="body">
     <section data-tab="route" class="sec" id="summary" aria-live="polite">
+      <div class="rbar"><button class="back" id="backBtn" type="button" aria-label="Indietro: modifica partenza e destinazione"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Indietro</button><span id="rTo"></span></div>
       <button class="go start" id="navBtn" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 19-8-4-8 4z"/></svg>Avvia navigazione</button>
       <div class="big"><strong id="sDist"></strong><em id="sTime"></em></div>
       <div class="alts" id="alts"></div>
@@ -508,9 +513,9 @@ function banPoints(shape) {
 const square = (p, m = 9) => { const dy = m / 111320, dx = m / (111320 * Math.cos(p[0] * rad)); return [[p[1] - dx, p[0] - dy], [p[1] + dx, p[0] - dy], [p[1] + dx, p[0] + dy], [p[1] - dx, p[0] + dy], [p[1] - dx, p[0] - dy]]; };
 /* metres of the route running along (parallel & within 10 m of) a banned road */
 function bannedLength(shape) {
-  // only continuous stretches > 150 m count: short touches are bridges, crossings and frontage roads
+  // continuous stretches > 40 m count: shorter touches are only crossings and bridges over/under the road
   let m = 0, run = 0, runHits = new Set(); const hits = new Set();
-  const flush = () => { if (run > 150) { m += run; runHits.forEach(h => hits.add(h)); } run = 0; runHits = new Set(); };
+  const flush = () => { if (run > 40) { m += run; runHits.forEach(h => hits.add(h)); } run = 0; runHits = new Set(); };
   for (let i = 1; i < shape.length; i++) {
     const a = shape[i - 1], b = shape[i], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const cand = grid.get(Math.floor(mid[0] / G) + ':' + Math.floor(mid[1] / G)) || [];
@@ -1496,6 +1501,50 @@ $('#oZtl').onclick = () => { avoidZtl = !avoidZtl; store.set('avoidZtl', avoidZt
 
 /* ---------- routing ---------- */
 const routeLayer = L.layerGroup().addTo(map);
+/* BRouter (brouter.de) with the profile cinquantino.brf: motorways, trunk roads (superstrade), motorroad=yes,
+   moped=no and closed roads cost "infinite", so they can never be part of a route.
+   Valhalla then only describes that exact path in Italian (trace_route), without changing it. */
+const BR = 'https://brouter.de/brouter';
+let brProf = sessionStorage.getItem('brProf');
+async function brProfile(force) {
+  if (brProf && !force) return brProf;
+  const txt = await fetch('cinquantino.brf').then(r => r.text());
+  const j = await fetch(BR + '/profile', { method: 'POST', body: txt }).then(r => r.json());
+  if (!j.profileid || j.error) throw new Error(j.error || 'profilo');
+  sessionStorage.setItem('brProf', brProf = j.profileid); return brProf;
+}
+async function brRoute(idx, prof) {
+  const ll = p => p[1].toFixed(6) + ',' + p[0].toFixed(6);
+  let u = `${BR}?lonlats=${ll(state.from.ll)}|${ll(state.to.ll)}&profile=${prof}&alternativeidx=${idx}&format=geojson`;
+  if (state.opt === 'quiet') u += '&profile:quiet=1';
+  if (state.opt === 'hills') u += '&profile:hills=1';
+  const nz = avoidZtl ? ZTL.filter(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r).map(z => `${z.c[1]},${z.c[0]},${z.r}`) : [];
+  if (nz.length) u += '&nogos=' + nz.join('|');
+  const r = await fetch(u), t = await r.text();
+  if (!r.ok) throw new Error(t.slice(0, 120) || 'brouter ' + r.status);
+  return JSON.parse(t).features[0].geometry.coordinates.map(c => [c[1], c[0]]);
+}
+async function narrate(shape) {
+  for (const costing of ['motor_scooter', 'auto']) {
+    const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing, shape_match: 'map_snap',
+      costing_options: { [costing]: { top_speed: 45 } }, directions_options: { language: 'it-IT', units: 'kilometers' } };
+    const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).catch(() => ({}));
+    if (j.trip) { if (costing !== 'motor_scooter') { const km = j.trip.summary.length; j.trip.summary.time = km / 30 * 3600; } return j.trip; }
+  }
+  throw new Error('indicazioni non disponibili');
+}
+async function safeTrips(go) {
+  go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
+  let prof = await brProfile(), first;
+  try { first = await brRoute(0, prof); } catch { prof = await brProfile(true); first = await brRoute(0, prof); }
+  const alts = await Promise.all([1, 2].map(i => brRoute(i, prof).catch(() => null)));
+  const lenOf = sh => sh.reduce((a, p, i) => i ? a + dist(sh[i - 1], p) : 0, 0), seen = [];
+  const list = [first, ...alts].filter(sh => { if (!sh) return false; const l = lenOf(sh); if (seen.some(x => Math.abs(x - l) < l * .01)) return false; seen.push(l); return true; });
+  go.innerHTML = '<span class="spin"></span>Preparo le indicazioni…';
+  const trips = (await Promise.all(list.map(sh => narrate(sh).catch(() => null)))).filter(Boolean);
+  if (!trips.length) throw new Error('nessun percorso');
+  return trips;
+}
 async function route() {
   if (!state.from || !state.to) { toast('Inserisci partenza e destinazione'); return; }
   const go = $('#go'); go.disabled = true; go.innerHTML = '<span class="spin"></span>Calcolo in corso…';
@@ -1505,28 +1554,36 @@ async function route() {
     exclude_polygons: avoidZtl ? ZTL.filter(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r).map(z => circle(z).map(([la, lo]) => [lo, la])) : [],
     directions_options: { language: 'it-IT', units: 'kilometers' } };
   try {
-    let trips, shapes, checked = true;
-    // the routing service does not know every ban: if a route touches a banned road, that road is excluded and the route asked again
-    for (let k = 0; k < 4; k++) {
-      const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)));
-      const j = await r.json();
-      if (!j.trip) { if (trips) break; throw new Error(j.error || 'nessun percorso'); }
-      trips = [j.trip, ...(j.alternates || []).map(a => a.trip)]; shapes = trips.map(t => decode(t.legs[0].shape));
-      go.innerHTML = '<span class="spin"></span>Controllo strade vietate…';
-      if (!(await banAlong(shapes))) checked = false;
-      const bad = banPoints(shapes[0]).filter(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60);
-      if (!bad.length || k === 3) break;
-      go.innerHTML = '<span class="spin"></span>Evito le strade vietate…';
-      body.exclude_polygons = body.exclude_polygons.concat(bad.slice(0, 60).map(p => square(p)));
+    let trips, checked = true;
+    // 1) safe route: BRouter with our own 50cc profile, where banned roads are impossible (never even considered)
+    try { trips = await safeTrips(go); } catch (e) { console.warn('BRouter', e); trips = null; }
+    // 2) only if that service is down: Valhalla, excluding every banned stretch it touches and asking again
+    if (!trips) {
+      for (let k = 0; k < 6; k++) {
+        const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)));
+        const j = await r.json();
+        if (!j.trip) { if (trips) break; throw new Error(j.error || 'nessun percorso'); }
+        trips = [j.trip, ...(j.alternates || []).map(a => a.trip)];
+        const bad = banPoints(decode(j.trip.legs[0].shape)).filter(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60);
+        if (!bad.length || k === 5 || body.exclude_polygons.length >= 19) break;
+        go.innerHTML = '<span class="spin"></span>Evito le strade vietate…';
+        body.exclude_polygons = body.exclude_polygons.concat(bad.slice(0, 19 - body.exclude_polygons.length).map(p => square(p)));
+      }
     }
+    const shapes = trips.map(t => decode(t.legs[0].shape));
+    // 3) final check against the banned-road data: a route touching any of them is thrown away
+    go.innerHTML = '<span class="spin"></span>Controllo strade vietate…';
+    if (!(await banAlong(shapes))) checked = false;
     if (!checked) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
     state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: bannedLength(shapes[i]) }));
-    // safest first: discard routes using banned roads when an alternative exists
-    state.routes.sort((a, b) => (a.ban.m > 0) - (b.ban.m > 0));
-    if (state.routes[0].ban.m === 0) state.routes = state.routes.filter(x => x.ban.m === 0); // never offer a route on banned roads when a clean one exists
+    // a route touching a banned road is never offered
+    state.routes = state.routes.filter(x => x.ban.m === 0 && !banPoints(x.shape).some(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60));
+    if (!state.routes.length) { backRoute(); throw new Error('ogni strada possibile passa su tratti vietati ai 50cc'); }
+    state.routes.sort((a, b) => a.t.summary.time - b.t.summary.time);
     state.sel = 0; drawRoute(!navOn);
   } catch (e) {
-    toast('Nessun percorso per 50cc trovato tra questi punti. ' + (e.message && e.message.length < 80 ? '(' + e.message + ')' : ''), 5000);
+    toast('Nessun percorso legale per 50cc trovato tra questi punti' + (e.message && e.message.length < 80 ? ': ' + e.message : '') + '. Prova un altro punto di partenza o di arrivo.', 7000);
+    if (navOn) say('Non trovo un percorso consentito ai cinquantini. Fermati in un posto sicuro.');
   } finally { go.disabled = false; go.textContent = 'Calcola percorso 50cc'; }
 }
 function drawRoute(fit) {
@@ -1541,6 +1598,8 @@ function drawRoute(fit) {
   if (fit) map.fitBounds(L.latLngBounds(r.shape), { paddingTopLeft: [innerWidth > 720 ? 430 : 20, 30], paddingBottomRight: [30, innerWidth > 720 ? 30 : innerHeight * .45] });
 
   const s = r.t.summary;
+  document.body.classList.add('hasRoute'); $('#rTo').textContent = 'Verso ' + (state.to?.name || '').split(',')[0];
+  if (!history.state?.route) history.pushState({ route: 1 }, '');
   if (tab !== 'route') setTab('route'); $('#summary').style.display = 'block'; if (mobile() && !navOn) { sheet('mid'); $('#body').scrollTop = 0; }
   $('#sDist').textContent = fmtMin(s.time);
   $('#sTime').textContent = fmtKm(s.length * 1000);
@@ -1574,7 +1633,15 @@ $('#f').addEventListener('submit', async e => {
   if (state.to && !state.from) { try { setPoint('from', { name: 'La mia posizione', ll: await locate() }); } catch { toast('Scegli la partenza o consenti la posizione'); return $('#from').focus(); } }
   route();
 });
-$('#clearBtn').onclick = () => { setPoint('from', null); setPoint('to', null); state.routes = []; routeLayer.clearLayers(); $('#summary').style.display = 'none'; $('#stepsSec').hidden = true; $('#to').focus(); };
+$('#clearBtn').onclick = () => { setPoint('from', null); setPoint('to', null); backRoute(); $('#to').focus(); };
+/* back from a calculated route to the form (fields kept, so they can be changed) */
+function backRoute() {
+  state.routes = []; routeLayer.clearLayers(); $('#summary').style.display = 'none'; $('#stepsSec').hidden = true;
+  document.body.classList.remove('hasRoute'); if (mobile()) sheet('mid'); $('#body').scrollTop = 0;
+}
+$('#backBtn').onclick = () => { if (history.state?.route) history.back(); else backRoute(); };
+// the phone's back button / gesture does the same; during navigation it does nothing (no accidental exit)
+addEventListener('popstate', () => { if (navOn) { history.pushState({ route: 1 }, ''); return; } if (state.routes.length) backRoute(); });
 
 /* ---------- clicks & delegation ---------- */
 document.addEventListener('click', async e => {

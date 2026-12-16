@@ -1,0 +1,89 @@
+# Cinquantino: profilo BRouter per ciclomotori 50cc in Italia.
+# Le strade vietate ai ciclomotori NON sono percorribili (costo infinito): il calcolo non le considera mai.
+#  - autostrade e raccordi (motorway, motorway_link)
+#  - strade extraurbane principali / superstrade (trunk, trunk_link)
+#  - strade con motorroad=yes ("strada riservata ai veicoli a motore")
+#  - moped=no / mofa=no, accesso vietato ai veicoli a motore
+#  - pedonali, ciclabili, sentieri, scalinate
+
+---context:global
+
+assign downhillcost 0
+assign downhillcutoff 0
+assign hills = false   # %hills% | Evita salite | boolean
+assign uphillcost = if hills then 80 else 0
+assign uphillcutoff = if hills then 1.5 else 0
+assign validForBikes 0
+assign validForCars 1
+assign considerTurnRestrictions true
+assign turnInstructionMode 1
+assign quiet = false   # %quiet% | Strade tranquille: evita le strade principali | boolean
+
+---context:way
+
+assign turncost = if junction=roundabout then 0 else 60
+assign initialclassifier = if route=ferry then 1 else 0
+assign initialcost = if route=ferry then 20000 else 0
+
+assign isresidentialorliving = or highway=residential|living_street living_street=yes
+
+# highway types a moped may use at all
+assign typeok =
+  if highway=motorway|motorway_link|trunk|trunk_link then false
+  else if highway=primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified then true
+  else if isresidentialorliving then true
+  else if highway=service|track|road then true
+  else if route=ferry then true
+  else false
+
+# explicit bans for mopeds
+assign banned =
+  if motorroad=yes then true
+  else if moped=no then true
+  else if mofa=no then true
+  else if moped=yes|designated then false
+  else if motorcycle=no|private|agricultural then true
+  else if motor_vehicle=no|private|agricultural then true
+  else if vehicle=no|private|agricultural then true
+  else if access=no|private|agricultural then true
+  else false
+
+assign onewaypenalty =
+  if ( if reversedirection=yes then ( if oneway= then junction=roundabout else oneway=yes|true|1 ) else oneway=-1 ) then 10000
+  else 0
+
+assign costfactor =
+  if not typeok then 10000
+  else if banned then 10000
+  else add onewaypenalty
+       ( if highway=primary|primary_link then ( if quiet then 3 else 1.4 )
+         else if highway=secondary|secondary_link then ( if quiet then 2 else 1.25 )
+         else if highway=tertiary|tertiary_link then 1.15
+         else if highway=unclassified then 1.2
+         else if isresidentialorliving then 1.5
+         else if highway=service then 2.5
+         else if route=ferry then 5.67
+         else if highway=track then ( if tracktype=grade1 then 4 else 30 )
+         else 3 )
+
+assign priorityclassifier =
+  if highway=primary then 26 else if highway=primary_link then 25
+  else if highway=secondary then 24 else if highway=secondary_link then 23
+  else if highway=tertiary then 22 else if highway=tertiary_link then 21
+  else if highway=unclassified then 20
+  else if isresidentialorliving then 6 else if highway=service then 6
+  else if highway=track then 2 else 0
+
+assign isbadoneway = not equal onewaypenalty 0
+assign isgoodoneway = if reversedirection=yes then oneway=-1 else if oneway= then junction=roundabout else oneway=yes|true|1
+assign isroundabout = junction=roundabout
+assign islinktype = highway=primary_link|secondary_link|tertiary_link
+assign isgoodforcars = if greater priorityclassifier 6 then true else if ( or isresidentialorliving highway=service ) then true else false
+assign classifiermask add isbadoneway add multiply isgoodoneway 2 add multiply isroundabout 4 add multiply islinktype 8 multiply isgoodforcars 16
+
+---context:node
+
+assign initialcost =
+  if barrier=gate|bollard|lift_gate|cycle_barrier|block|kissing_gate|stile|turnstile then ( if access=yes|permissive|destination then 0 else 1000000 )
+  else if access=no|private then 1000000
+  else 0
