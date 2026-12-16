@@ -51,11 +51,15 @@ def tiles(s, w, n, e):
             yield (s + (n - s) * a / ny, w + (e - w) * b / nx, s + (n - s) * (a + 1) / ny, w + (e - w) * (b + 1) / nx)
 
 
+R = '^(trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential)$'
+
+
 def query(bb):
     return f'''[out:json][timeout:300];
 (way["highway"~"^(motorway|trunk)(_link)?$"]({bb});way["motorroad"="yes"]["highway"]({bb});
- way["moped"="no"]["highway"~"^(trunk|trunk_link|primary|secondary|tertiary|unclassified|residential)$"]({bb});
- way["motor_vehicle"="no"]["highway"~"^(primary|secondary|tertiary)$"]({bb}););out tags geom;
+ way["moped"~"^(no|use_sidepath)$"]["highway"~"{R}"]({bb});way["motorcycle"~"^(no|private)$"]["highway"~"{R}"]({bb});
+ way["motor_vehicle"~"^(no|private|agricultural|forestry|permit|destination_no)$"]["highway"~"{R}"]({bb});
+ way["maxspeed"~"^(1[0-3][0-9])$"]["highway"~"{R}"]({bb}););out tags geom;
 way["highway"="pedestrian"]({bb});out tags geom;
 (nwr["amenity"="motorcycle_parking"]({bb});nwr["amenity"="parking"]["motorcycle"~"yes|designated"]({bb});
  nwr["amenity"="parking_space"]["parking_space"~"motorcycle|moped"]({bb}););out tags center;'''
