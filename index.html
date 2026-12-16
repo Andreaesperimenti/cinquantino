@@ -244,6 +244,12 @@ body:not(.game) #lExp{display:none}
 .rbar span{flex:1;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
 .back{height:46px;padding:0 16px 0 10px;border-radius:14px;border:0;background:var(--soft);color:var(--ink);font-weight:800;font-size:16px;display:inline-flex;align-items:center;gap:4px;flex:none}
 body.hasRoute #f{display:none!important}
+.disc{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.4}
+.disc b{color:var(--ink)}
+.lnk{border:0;background:none;padding:0;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.discbox{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#ff9f1a 16%,var(--bg));font-size:14px}
+.discbox p{margin:6px 0 0}
+#discDlg p{color:var(--ink);font-size:15px;line-height:1.45}
 .go.start{margin:0 0 12px;height:58px;font-size:18px;border-radius:16px;background:var(--ok)}
 .optd{margin-top:10px}.optd summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
 .optd .opts{margin-top:4px}
@@ -334,6 +340,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
       <div class="alts" id="alts"></div>
       <div class="fuelEst" id="fuelEst"></div>
       <div class="safe" id="safe"></div>
+      <p class="disc"><b>Importante:</b> può esserci una piccola percentuale di errore nelle mappe. Guarda sempre i cartelli: valgono più dell’app. <button type="button" class="lnk" id="discMore">Leggi l’avviso</button></p>
       <div class="acts">
         
         <button class="btn2" id="favBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Salva meta</button>
@@ -391,13 +398,14 @@ body.explore #tabs,body.explore #locBtn{display:none}
 
     <section data-tab="safe" class="sec saf" id="safety">
       <h2>Sicurezza <span>consigli e promemoria</span></h2>
+      <div class="discbox"><b>Avviso importante sui percorsi</b><p>Cinquantino calcola i percorsi solo su strade consentite ai 50cc e li controlla su due mappe diverse, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p></div>
       <div class="sos"><div><small>Emergenza: numero unico</small><b><a href="tel:112">112</a></b><small>Chiama il 112 (numero unico europeo) se ci sono feriti o pericolo.</small></div><button type="button" id="copyPos">Copia la mia posizione</button></div>
       <details open><summary>Prima di partire <span id="ckCount"></span></summary><div class="ckl" id="checklist"></div></details>
       <div id="safList"></div>
       <p class="note">Promemoria generali, non sostituiscono il Codice della Strada: in caso di dubbio vale la segnaletica e le regole in vigore.</p>
     </section>
 
-    <p class="note" data-tab="safe">Il percorso usa il profilo “ciclomotore” (max 45 km/h) ed esclude autostrade, superstrade e strade vietate ai 50cc (per esempio A14, E45/SS3bis, SS16 variante, Secante di Cesena). Fuori da Forlì-Cesena parcheggi, aree pedonali e strade vietate arrivano da OpenStreetMap per la zona che guardi; le ZTL indicate sono solo quelle di Forlì e Cesena. Controlla sempre la segnaletica sul posto. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap, percorsi Valhalla, ricerca Photon.</p>
+    <p class="note" data-tab="safe">I percorsi sono calcolati con BRouter (profilo 50cc che esclude autostrade, superstrade, strade riservate ai veicoli a motore e strade vietate ai ciclomotori) e verificati con Valhalla e con i dati delle strade vietate. Le ZTL indicate sono solo alcune (Forlì, Cesena, Napoli) e indicative. Controlla sempre la segnaletica sul posto. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap, percorsi BRouter e Valhalla, ricerca Photon.</p>
   </div>
 </aside>
 
@@ -428,6 +436,11 @@ body.explore #tabs,body.explore #locBtn{display:none}
   <div class="row2"><button type="button" class="g" id="hNew">Nuova missione</button><button type="button" class="g" id="hGps">Attiva GPS</button><button type="button" class="g" id="hExit">Esci</button></div>
 </div>
 <div id="toast" role="status"><span id="toastT"></span><button type="button" id="toastB" hidden></button></div>
+<div class="dlg" id="discDlg" role="dialog" aria-modal="true" aria-labelledby="discT"><div>
+  <h3 id="discT">Prima di partire</h3>
+  <p>Cinquantino calcola i percorsi solo su strade consentite ai 50cc e li controlla su due mappe diverse, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p>
+  <div class="acts"><button class="go" type="button" id="discOk">Ho capito, guarderò i cartelli</button></div>
+</div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
   <h3 id="dlgT">Segnala un parcheggio moto</h3>
   <p>Viene inviata una nota pubblica e anonima su OpenStreetMap: i volontari la verificano e aggiungono il parcheggio alla mappa, per tutti.</p>
@@ -1545,7 +1558,7 @@ async function brTry(idx, prof, a, b) {
   if (state.opt === 'hills') u += '&profile:hills=1';
   const nz = avoidZtl ? ZTL.filter(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r).map(z => `${z.c[1]},${z.c[0]},${z.r}`) : [];
   if (nz.length) u += '&nogos=' + nz.join('|');
-  const r = await fetch(u), t = await r.text();
+  const r = await fetch(u, { signal: AbortSignal.timeout(30000) }), t = await r.text();
   if (!r.ok) throw new Error(t.slice(0, 120) || 'brouter ' + r.status);
   return JSON.parse(t).features[0].geometry.coordinates.map(c => [c[1], c[0]]);
 }
@@ -1555,7 +1568,7 @@ async function narrate(shape) {
   // possible ban there, and the path is rejected (both maps must agree the moped can go everywhere)
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'motor_scooter', shape_match: 'map_snap',
     costing_options: { motor_scooter: { top_speed: 45 } }, directions_options: { language: 'it-IT', units: 'kilometers' } };
-  const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }).then(r => r.json());
   const t = j.trip; if (!t || t.legs.length !== 1) throw new Error('percorso non continuo');
   const vs = decode(t.legs[0].shape), L0 = pathLen(shape);
   if (dist(vs[0], shape[0]) > 80 || dist(vs[vs.length - 1], shape[shape.length - 1]) > 80 || Math.abs(t.summary.length * 1000 - L0) > Math.max(150, L0 * .06)) throw new Error('percorso non coincide');
@@ -1567,7 +1580,7 @@ const BAD_USE = ['emergency_access', 'cycleway', 'mountain_bike', 'sidewalk', 'f
 async function verifyPath(shape) {
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'auto', shape_match: 'map_snap',
     filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names'], action: 'include' } };
-  const j = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  const j = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }).then(r => r.json());
   const e = j.edges; if (!e || !e.length) throw new Error('verifica non disponibile');
   const bad = e.filter((x, i) => (BAD_CLASS.includes(x.road_class) || BAD_USE.includes(x.use)) && !((i === 0 || i === e.length - 1) && x.length < 0.06));
   if (bad.length) { console.warn('scartato', bad); return false; }
@@ -1591,8 +1604,11 @@ async function safeTrips(go) {
   trips.verified = true;
   return trips;
 }
+let routeRun = 0;
 async function route() {
   if (!state.from || !state.to) { toast('Inserisci partenza e destinazione'); return; }
+  if (dist(state.from.ll, state.to.ll) > 150000) { toast('Destinazione troppo lontana per un 50cc (oltre 150 km in linea d’aria): scegli una tappa intermedia.', 7000); return; }
+  const run = ++routeRun;
   const go = $('#go'); go.disabled = true; go.innerHTML = '<span class="spin"></span>Calcolo in corso…';
   const co = { top_speed: 45, use_primary: state.opt === 'quiet' ? 0.1 : 0.5, use_hills: state.opt === 'hills' ? 0.05 : 0.5, use_highways: 0 };
   const body = { locations: [{ lat: state.from.ll[0], lon: state.from.ll[1] }, { lat: state.to.ll[0], lon: state.to.ll[1] }],
@@ -1606,7 +1622,7 @@ async function route() {
     // 2) only if that service is down: Valhalla, excluding every banned stretch it touches and asking again
     if (!trips) {
       for (let k = 0; k < 6; k++) {
-        const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)));
+        const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)), { signal: AbortSignal.timeout(20000) });
         const j = await r.json();
         if (!j.trip) { if (trips) break; throw new Error(j.error || 'nessun percorso'); }
         trips = [j.trip, ...(j.alternates || []).map(a => a.trip)];
@@ -1626,6 +1642,7 @@ async function route() {
     go.innerHTML = '<span class="spin"></span>Controllo strade vietate…';
     if (!(await banAlong(shapes))) checked = false;
     if (!checked && !trips.verified) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
+    if (run !== routeRun) return; // a newer calculation has started: this result is old
     state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: bannedLength(shapes[i]) }));
     // a route touching a banned road is never offered
     state.routes = state.routes.filter(x => x.ban.m === 0 && !banPoints(x.shape).some(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60));
@@ -1634,9 +1651,10 @@ async function route() {
     state.sel = 0; drawRoute(!navOn);
     if (brTo) toast('L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 6000);
   } catch (e) {
+    if (run !== routeRun) return;
     toast('Nessun percorso legale per 50cc trovato tra questi punti' + (e.message && e.message.length < 80 ? ': ' + e.message : '') + '. Prova un altro punto di partenza o di arrivo.', 7000);
     if (navOn) say('Non trovo un percorso consentito ai cinquantini. Fermati in un posto sicuro.');
-  } finally { go.disabled = false; go.textContent = 'Calcola percorso 50cc'; }
+  } finally { if (run === routeRun) { go.disabled = false; go.textContent = 'Calcola percorso 50cc'; } }
 }
 function drawRoute(fit) {
   routeLayer.clearLayers();
@@ -1682,7 +1700,7 @@ function arrow(type) {
 }
 $('#f').addEventListener('submit', async e => {
   e.preventDefault();
-  if (state.to && !state.from) { try { setPoint('from', { name: 'La mia posizione', ll: await locate() }); } catch { toast('Scegli la partenza o consenti la posizione'); return $('#from').focus(); } }
+  if (state.to && (!state.from || state.from.name === 'La mia posizione')) { try { setPoint('from', { name: 'La mia posizione', ll: await locate() }); } catch { toast('Scegli la partenza o consenti la posizione'); return $('#from').focus(); } }
   route();
 });
 $('#clearBtn').onclick = () => { setPoint('from', null); setPoint('to', null); backRoute(); $('#to').focus(); };
@@ -2046,8 +2064,16 @@ function onPosition(p) {
   }
 }
 
+let discNav = false;
+$('#discMore').onclick = () => { discNav = false; $('#discOk').textContent = 'Ho capito'; $('#discDlg').classList.add('on'); };
+$('#discOk').onclick = () => {
+  $('#discDlg').classList.remove('on');
+  store.set('discOk', true);
+  if (discNav) { discNav = false; $('#navBtn').click(); } // first navigation: start right after "Ho capito"
+};
 $('#navBtn').onclick = async () => {
   if (!state.routes.length) return;
+  if (!store.get('discOk', false)) { discNav = true; $('#discOk').textContent = 'Ho capito, guarderò i cartelli'; $('#discDlg').classList.add('on'); return; }
   if (!navigator.geolocation) return toast('Posizione non disponibile su questo dispositivo');
   navOn = true; UI.nav = true; navFollow = true; said.clear(); routeKey = ''; followed = false;
   $('#nav').classList.add('on'); document.body.classList.add('navigating'); $('#tools').classList.remove('open');
@@ -2234,7 +2260,11 @@ $('#copyPos').onclick = async () => {
 showVeh();
 initV3();
 drawParks();
-if (state.from && state.to) route();
+// on opening: "La mia posizione" saved last time is old, so ask the GPS again before calculating
+if (state.from && state.to) {
+  if (state.from.name === 'La mia posizione') locate().then(ll => { setPoint('from', { name: 'La mia posizione', ll }); route(); }).catch(() => {});
+  else route();
+}
 else map.fitBounds(L.latLngBounds(D.outline), { paddingTopLeft: [innerWidth > 720 ? 420 : 10, 10] });
 }
 </script>
