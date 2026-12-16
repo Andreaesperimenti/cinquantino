@@ -569,7 +569,18 @@ L.polygon(REGION, { pane: 'outline', color: '#1b2f57', weight: 1.5, dashArray: '
 
 const lineR = L.canvas({ pane: 'ban', padding: 0.5 });
 const banLayer = L.layerGroup().addTo(map);
-function addBanned(list) { indexBanned(list); } // roads banned to 50cc are removed from the base map itself (hideBannedRoads); kept here only to check the route
+/* motorways, trunk roads and motorroads are removed from the base map (hideBannedRoads). The few ordinary roads
+   with a "no mopeds" sign cannot be told apart in the map tiles, so they are covered with the colour of the map ground */
+map.createPane('erase').style.zIndex = 250;
+const eraseR = L.canvas({ pane: 'erase', padding: 0.5 }), eraseLayer = L.layerGroup().addTo(map), erased = [];
+const eraseW = () => { const z = map.getZoom(); return z >= 17 ? 26 : z >= 16 ? 18 : z >= 15 ? 13 : z >= 13 ? 9 : 6; };
+const eraseC = () => isDark() ? 'rgb(12,12,12)' : '#f6f0e8';
+function addBanned(list) {
+  indexBanned(list);
+  for (const r of list) if (!r.tu && !/^(motorway|trunk|construction)/.test(r.h))
+    erased.push(L.polyline(r.g, { pane: 'erase', renderer: eraseR, color: eraseC(), weight: eraseW(), opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(eraseLayer));
+}
+map.on('zoomend', () => { const w = eraseW(), c = eraseC(); for (const l of erased) l.setStyle({ weight: w, color: c }); }); // roads banned to 50cc are removed from the base map itself (hideBannedRoads); kept here only to check the route
 function drawBan(r) {
   const label = (r.r ? r.r + (r.r === 'SS3bis' ? ' (E45)' : r.r === 'SS726' ? ' (Secante)' : '') : (r.n || 'Strada a scorrimento veloce'));
   if (!r.tu) L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#fff', weight: 6, opacity: .85, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(banLayer);
