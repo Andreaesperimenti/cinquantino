@@ -206,6 +206,9 @@ body.explore #nav{top:auto;bottom:16px}
 .v3m canvas{width:72px;height:72px;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 .v3m img,.v3s img{position:absolute;right:-4px;top:-4px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;object-fit:cover;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .v3s{position:relative;width:64px;height:64px}
+/* the vehicle gets smaller when the map is zoomed out, like the map itself */
+.v3m,.v3s,.me.photo,.end.photo{transform:scale(var(--vz,1));transition:transform .2s ease-out}
+.v3m{transform-origin:50% 58%}.v3s{transform-origin:50% 62%}
 .v3s>img:first-child{position:static;width:64px;height:64px;border:0;border-radius:0;box-shadow:none}
 .sw2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:var(--soft);cursor:pointer}
 .sw2 b{display:block;font-size:15px}.sw2 small{color:var(--mute);font-size:13px}
@@ -731,6 +734,8 @@ const endIcon = k => {
   return ph ? L.divIcon({ className: '', html: `<div class="end photo" style="background-image:url(${ph})"></div>`, iconSize: [44, 44], iconAnchor: [22, 22] })
     : L.divIcon({ className: '', html: `<div class="end ${k === 'from' ? 'a' : 'b'}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
 };
+const vehScale = () => map.getContainer().style.setProperty('--vz', Math.max(.4, Math.min(1, 1 - (16 - map.getZoom()) * .14)).toFixed(2));
+map.on('zoom zoomend', vehScale); vehScale();
 function meIcon() {
   const ph = store.get('photo', null);
   if (V3.ready) return L.divIcon({ className: 'me-wrap', html: `<div class="v3m"><canvas width="${V3.px}" height="${V3.px}"></canvas>${ph ? `<img src="${ph}" alt="">` : ''}</div>`, iconSize: [72, 72], iconAnchor: [36, 42] });
