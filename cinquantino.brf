@@ -1,23 +1,27 @@
 # Cinquantino: profilo BRouter per ciclomotori 50cc in Italia.
-# Le strade vietate ai ciclomotori NON sono percorribili (costo infinito): il calcolo non le considera mai.
-#  - autostrade e raccordi (motorway, motorway_link)
-#  - strade extraurbane principali / superstrade (trunk, trunk_link)
-#  - strade con motorroad=yes ("strada riservata ai veicoli a motore")
-#  - moped=no / mofa=no, accesso vietato ai veicoli a motore
-#  - pedonali, ciclabili, sentieri, scalinate
+# Regola di base: una strada si usa SOLO se e' di un tipo consentito e NON ha alcun divieto.
+# Tutto il resto ha costo 10000 (= impossibile): il calcolo non lo considera mai.
+#
+# Vietate per tipo:   autostrade e raccordi, superstrade/extraurbane principali (trunk) e raccordi,
+#                     strade di tipo sconosciuto (road), in costruzione/progetto, corsie bus, piste,
+#                     pedonali, ciclabili, sentieri, scale, mulattiere, accessi di emergenza.
+# Vietate per divieto: motorroad=yes (strada riservata ai veicoli a motore), moped/mofa=no o obbligo di pista,
+#                     motorcycle/motor_vehicle/vehicle/access = no, private, agricultural, psv, hov, permit, emergency, military.
+# Vietate per velocita': limite di 100 km/h o piu' (tipico di superstrade e autostrade, anche se classificate male).
+# Nodi: sbarre, cancelli, paletti, recinzioni, caselli o divieti di accesso bloccano il passaggio.
 
 ---context:global
 
+assign hills = false   # %hills% | Evita salite | boolean
+assign quiet = false   # %quiet% | Strade tranquille: evita le strade principali | boolean
 assign downhillcost 0
 assign downhillcutoff 0
-assign hills = false   # %hills% | Evita salite | boolean
 assign uphillcost = if hills then 80 else 0
 assign uphillcutoff = if hills then 1.5 else 0
 assign validForBikes 0
 assign validForCars 1
 assign considerTurnRestrictions true
 assign turnInstructionMode 1
-assign quiet = false   # %quiet% | Strade tranquille: evita le strade principali | boolean
 
 ---context:way
 
@@ -27,25 +31,31 @@ assign initialcost = if route=ferry then 20000 else 0
 
 assign isresidentialorliving = or highway=residential|living_street living_street=yes
 
-# highway types a moped may use at all
 assign typeok =
   if highway=motorway|motorway_link|trunk|trunk_link then false
   else if highway=primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified then true
   else if isresidentialorliving then true
-  else if highway=service|track|road then true
+  else if highway=service then ( if service=emergency_access|bus then false else true )
+  else if highway=track then true
   else if route=ferry then true
   else false
 
-# explicit bans for mopeds
+assign fastroad =
+  if maxspeed=100|110|120|130 then true
+  else if maxspeed:forward=100|110|120|130 then true
+  else if maxspeed:backward=100|110|120|130 then true
+  else false
+
 assign banned =
   if motorroad=yes then true
-  else if moped=no then true
+  else if moped=no|use_sidepath then true
   else if mofa=no then true
+  else if fastroad then true
   else if moped=yes|designated then false
-  else if motorcycle=no|private|agricultural then true
-  else if motor_vehicle=no|private|agricultural then true
-  else if vehicle=no|private|agricultural then true
-  else if access=no|private|agricultural then true
+  else if motorcycle=no|private|agricultural|permit then true
+  else if motor_vehicle=no|private|agricultural|emergency|permit|psv|hov then true
+  else if vehicle=no|private|agricultural|psv|permit|military|emergency|hov then true
+  else if access=no|private|agricultural|psv|hov|permit then true
   else false
 
 assign onewaypenalty =
@@ -64,7 +74,7 @@ assign costfactor =
          else if highway=service then 2.5
          else if route=ferry then 5.67
          else if highway=track then ( if tracktype=grade1 then 4 else 30 )
-         else 3 )
+         else 10000 )
 
 assign priorityclassifier =
   if highway=primary then 26 else if highway=primary_link then 25
@@ -83,7 +93,16 @@ assign classifiermask add isbadoneway add multiply isgoodoneway 2 add multiply i
 
 ---context:node
 
+assign nodeopen =
+  if access=yes|permissive|destination then true
+  else if motor_vehicle=yes|permissive|destination then true
+  else false
+
 assign initialcost =
-  if barrier=gate|bollard|lift_gate|cycle_barrier|block|kissing_gate|stile|turnstile then ( if access=yes|permissive|destination then 0 else 1000000 )
+  if barrier=toll_booth then 1000000
+  else if barrier=gate|bollard|lift_gate|cycle_barrier|block|kissing_gate|stile|turnstile|fence|entrance then ( if nodeopen then 0 else 1000000 )
   else if access=no|private then 1000000
+  else if motor_vehicle=no|private then 1000000
+  else if motorcycle=no|private then 1000000
+  else if vehicle=no|private then 1000000
   else 0

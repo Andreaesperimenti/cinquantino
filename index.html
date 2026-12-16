@@ -1524,9 +1524,23 @@ async function brProfile(force) {
   if (!j.profileid || j.error) throw new Error(j.error || 'profilo');
   sessionStorage.setItem('brProf', brProf = j.profileid); return brProf;
 }
+// start or end inside a place a moped cannot enter (pedestrian zone, closed area): use the nearest allowed road
+const NUDGE = [[0, 0]].concat([60, 150, 300].flatMap(m => [0, 45, 90, 135, 180, 225, 270, 315].map(a => [m, a])));
+const nudge = (p, [m, a]) => m ? [p[0] + m * Math.cos(a * rad) / 111320, p[1] + m * Math.sin(a * rad) / (111320 * Math.cos(p[0] * rad))] : p;
+let brFrom = 0, brTo = 0;
 async function brRoute(idx, prof) {
+  for (;;) {
+    try { return await brTry(idx, prof, nudge(state.from.ll, NUDGE[brFrom]), nudge(state.to.ll, NUDGE[brTo])); }
+    catch (e) {
+      if (/target island|to-position|end/i.test(e.message) && brTo < NUDGE.length - 1) { brTo++; continue; }
+      if (/island|from-position|not mapped/i.test(e.message) && brFrom < NUDGE.length - 1) { brFrom++; continue; }
+      throw e;
+    }
+  }
+}
+async function brTry(idx, prof, a, b) {
   const ll = p => p[1].toFixed(6) + ',' + p[0].toFixed(6);
-  let u = `${BR}?lonlats=${ll(state.from.ll)}|${ll(state.to.ll)}&profile=${prof}&alternativeidx=${idx}&format=geojson`;
+  let u = `${BR}?lonlats=${ll(a)}|${ll(b)}&profile=${prof}&alternativeidx=${idx}&format=geojson`;
   if (state.opt === 'quiet') u += '&profile:quiet=1';
   if (state.opt === 'hills') u += '&profile:hills=1';
   const nz = avoidZtl ? ZTL.filter(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r).map(z => `${z.c[1]},${z.c[0]},${z.r}`) : [];
@@ -1535,25 +1549,46 @@ async function brRoute(idx, prof) {
   if (!r.ok) throw new Error(t.slice(0, 120) || 'brouter ' + r.status);
   return JSON.parse(t).features[0].geometry.coordinates.map(c => [c[1], c[0]]);
 }
+const pathLen = sh => sh.reduce((a, p, i) => i ? a + dist(sh[i - 1], p) : 0, 0);
 async function narrate(shape) {
-  for (const costing of ['motor_scooter', 'auto']) {
-    const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing, shape_match: 'map_snap',
-      costing_options: { [costing]: { top_speed: 45 } }, directions_options: { language: 'it-IT', units: 'kilometers' } };
-    const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).catch(() => ({}));
-    if (j.trip) { if (costing !== 'motor_scooter') { const km = j.trip.summary.length; j.trip.summary.time = km / 30 * 3600; } return j.trip; }
-  }
-  throw new Error('indicazioni non disponibili');
+  // Valhalla must follow the WHOLE path with the moped profile, in one piece: if it breaks it somewhere, it sees a
+  // possible ban there, and the path is rejected (both maps must agree the moped can go everywhere)
+  const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'motor_scooter', shape_match: 'map_snap',
+    costing_options: { motor_scooter: { top_speed: 45 } }, directions_options: { language: 'it-IT', units: 'kilometers' } };
+  const j = await fetch('https://valhalla1.openstreetmap.de/trace_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  const t = j.trip; if (!t || t.legs.length !== 1) throw new Error('percorso non continuo');
+  const vs = decode(t.legs[0].shape), L0 = pathLen(shape);
+  if (dist(vs[0], shape[0]) > 80 || dist(vs[vs.length - 1], shape[shape.length - 1]) > 80 || Math.abs(t.summary.length * 1000 - L0) > Math.max(150, L0 * .06)) throw new Error('percorso non coincide');
+  return t;
+}
+/* independent second check, on Valhalla's own map data: every stretch of the path must be an ordinary road */
+const BAD_CLASS = ['motorway', 'trunk'];
+const BAD_USE = ['emergency_access', 'cycleway', 'mountain_bike', 'sidewalk', 'footway', 'steps', 'path', 'pedestrian', 'bridleway', 'elevator', 'escalator', 'platform', 'rest_area', 'service_area', 'construction', 'rail', 'bus'];
+async function verifyPath(shape) {
+  const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'auto', shape_match: 'map_snap',
+    filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names'], action: 'include' } };
+  const j = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  const e = j.edges; if (!e || !e.length) throw new Error('verifica non disponibile');
+  const bad = e.filter((x, i) => (BAD_CLASS.includes(x.road_class) || BAD_USE.includes(x.use)) && !((i === 0 || i === e.length - 1) && x.length < 0.06));
+  if (bad.length) { console.warn('scartato', bad); return false; }
+  return true;
 }
 async function safeTrips(go) {
   go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
+  brFrom = 0; brTo = 0;
   let prof = await brProfile(), first;
-  try { first = await brRoute(0, prof); } catch { prof = await brProfile(true); first = await brRoute(0, prof); }
+  try { first = await brRoute(0, prof); } catch (e) { if (/island|not mapped/i.test(e.message)) throw e; prof = await brProfile(true); first = await brRoute(0, prof); }
   const alts = await Promise.all([1, 2].map(i => brRoute(i, prof).catch(() => null)));
-  const lenOf = sh => sh.reduce((a, p, i) => i ? a + dist(sh[i - 1], p) : 0, 0), seen = [];
+  const lenOf = pathLen, seen = [];
   const list = [first, ...alts].filter(sh => { if (!sh) return false; const l = lenOf(sh); if (seen.some(x => Math.abs(x - l) < l * .01)) return false; seen.push(l); return true; });
+  go.innerHTML = '<span class="spin"></span>Verifico ogni strada…';
+  const ok = await Promise.all(list.map(sh => verifyPath(sh).catch(() => false)));
+  const safe = list.filter((_, i) => ok[i]);
+  if (!safe.length) { const e = new Error('nessun percorso verificato'); e.final = true; throw e; }
   go.innerHTML = '<span class="spin"></span>Preparo le indicazioni…';
-  const trips = (await Promise.all(list.map(sh => narrate(sh).catch(() => null)))).filter(Boolean);
+  const trips = (await Promise.all(safe.map(sh => narrate(sh).catch(() => null)))).filter(Boolean);
   if (!trips.length) throw new Error('nessun percorso');
+  trips.verified = true;
   return trips;
 }
 async function route() {
@@ -1567,7 +1602,7 @@ async function route() {
   try {
     let trips, checked = true;
     // 1) safe route: BRouter with our own 50cc profile, where banned roads are impossible (never even considered)
-    try { trips = await safeTrips(go); } catch (e) { console.warn('BRouter', e); trips = null; }
+    try { trips = await safeTrips(go); } catch (e) { console.warn('BRouter', e); if (e.final) throw new Error('i percorsi trovati non hanno superato la verifica delle strade'); trips = null; }
     // 2) only if that service is down: Valhalla, excluding every banned stretch it touches and asking again
     if (!trips) {
       for (let k = 0; k < 6; k++) {
@@ -1581,17 +1616,23 @@ async function route() {
         body.exclude_polygons = body.exclude_polygons.concat(bad.slice(0, 19 - body.exclude_polygons.length).map(p => square(p)));
       }
     }
-    const shapes = trips.map(t => decode(t.legs[0].shape));
+    let shapes = trips.map(t => decode(t.legs[0].shape));
+    if (!trips.verified) {
+      const ok = await Promise.all(shapes.map(sh => verifyPath(sh).catch(() => false)));
+      trips = trips.filter((_, i) => ok[i]); shapes = shapes.filter((_, i) => ok[i]);
+      if (!trips.length) throw new Error('i percorsi trovati non hanno superato la verifica delle strade');
+    }
     // 3) final check against the banned-road data: a route touching any of them is thrown away
     go.innerHTML = '<span class="spin"></span>Controllo strade vietate…';
     if (!(await banAlong(shapes))) checked = false;
-    if (!checked) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
+    if (!checked && !trips.verified) toast('Non sono riuscito a controllare le strade vietate lungo il percorso: segui la segnaletica.', 5000);
     state.routes = trips.map((t, i) => ({ t, shape: shapes[i], ban: bannedLength(shapes[i]) }));
     // a route touching a banned road is never offered
     state.routes = state.routes.filter(x => x.ban.m === 0 && !banPoints(x.shape).some(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60));
     if (!state.routes.length) { backRoute(); throw new Error('ogni strada possibile passa su tratti vietati ai 50cc'); }
     state.routes.sort((a, b) => a.t.summary.time - b.t.summary.time);
     state.sel = 0; drawRoute(!navOn);
+    if (brTo) toast('L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 6000);
   } catch (e) {
     toast('Nessun percorso legale per 50cc trovato tra questi punti' + (e.message && e.message.length < 80 ? ': ' + e.message : '') + '. Prova un altro punto di partenza o di arrivo.', 7000);
     if (navOn) say('Non trovo un percorso consentito ai cinquantini. Fermati in un posto sicuro.');
@@ -1620,7 +1661,7 @@ function drawRoute(fit) {
   const ok = r.ban.m === 0;
   safe.className = 'safe' + (ok ? '' : ' warn');
   safe.innerHTML = ok
-    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${'#14a06b'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><b>Percorso adatto al 50cc.</b> Nessun tratto su autostrade, superstrade o strade vietate ai ciclomotori.</div>`
+    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${'#14a06b'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><b>Percorso verificato per il 50cc.</b> Calcolato solo su strade consentite e ricontrollato su due mappe diverse: nessuna autostrada, superstrada o strada vietata ai ciclomotori. Rispetta sempre la segnaletica.</div>`
     : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8432f" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b>Attenzione:</b> circa ${fmtKm(r.ban.m)} vicino a ${esc(r.ban.hits.join(', '))}. Potrebbe essere una complanare: verifica la segnaletica o scegli un'alternativa.</div>`;
 
   const through = ZTL.filter(z => r.shape.some(q => dist(q, z.c) < z.r));
