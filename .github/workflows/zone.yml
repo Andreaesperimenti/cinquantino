@@ -1,7 +1,12 @@
-name: Dati Napoli e Roma
+name: Dati zone (Nord Italia, Napoli, Roma)
 
 on:
   workflow_dispatch:
+    inputs:
+      zones:
+        description: 'Zone da aggiornare (es. LO,VE), vuoto = tutte'
+        required: false
+        default: ''
   schedule:
     - cron: '0 4 1 * *'   # una volta al mese
 
@@ -11,6 +16,7 @@ permissions:
 jobs:
   aggiorna:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,12 +24,14 @@ jobs:
           python-version: '3.12'
       - name: Scarica i dati OpenStreetMap
         run: python3 tools/zone.py
+        env:
+          ZONES: ${{ github.event.inputs.zones }}
       - name: Pubblica se cambiati
         run: |
           git add -A zone
           if git diff --cached --quiet; then echo "Nessuna novità"; exit 0; fi
           git config user.name "cinquantino-bot"
           git config user.email "cinquantino-bot@users.noreply.github.com"
-          git commit -m "Dati Napoli e Roma aggiornati"
+          git commit -m "Dati delle zone aggiornati"
           git pull --rebase
           git push
