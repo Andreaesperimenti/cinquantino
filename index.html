@@ -406,7 +406,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
       <p class="note">Promemoria generali, non sostituiscono il Codice della Strada: in caso di dubbio vale la segnaletica e le regole in vigore.</p>
     </section>
 
-    <p class="note" data-tab="safe">I percorsi sono calcolati con BRouter (profilo 50cc che esclude autostrade, superstrade, strade riservate ai veicoli a motore e strade vietate ai ciclomotori) e verificati con Valhalla e con i dati delle strade vietate. Le ZTL indicate sono solo alcune (Forlì, Cesena, Napoli) e indicative. Controlla sempre la segnaletica sul posto. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap, percorsi BRouter e Valhalla, ricerca Photon.</p>
+    <p class="note" data-tab="safe">I percorsi sono calcolati con BRouter (profilo 50cc che esclude autostrade, superstrade, strade riservate ai veicoli a motore e strade vietate ai ciclomotori) e verificati con Valhalla e con i dati delle strade vietate. Le ZTL indicate sono solo alcune (Forlì, Cesena, Napoli) e indicative. Controlla sempre la segnaletica sul posto. L’app conta in forma anonima solo i totali di utilizzo (aperture, minuti, percorsi): nessun dato personale, nessun cookie, nessuna posizione. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap, percorsi BRouter e Valhalla, ricerca Photon.</p>
   </div>
 </aside>
 
@@ -1690,9 +1690,11 @@ async function route() {
     state.routes.sort((a, b) => a.t.summary.time - b.t.summary.time);
     state.sel = 0; drawRoute(!navOn);
     if (trips.prof) moreAlts(run, trips.prof);
+    if (!navOn) { stat('route', true); const z = Object.keys(ZONE).find(k => { const b = ZONE[k], p = state.to.ll; return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }); stat('r-' + (z || 'IT')); }
     if (brTo) toast('L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 6000);
   } catch (e) {
     if (run !== routeRun) return;
+    stat('fail');
     toast('Nessun percorso legale per 50cc trovato tra questi punti' + (e.message && e.message.length < 80 ? ': ' + e.message : '') + '. Prova un altro punto di partenza o di arrivo.', 7000);
     if (navOn) say('Non trovo un percorso consentito ai cinquantini. Fermati in un posto sicuro.');
   } finally { if (run === routeRun) { go.disabled = false; go.textContent = 'Calcola percorso 50cc'; } }
@@ -1840,6 +1842,13 @@ fetch('prezzi.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).th
   AUTO = j; curProv = provAt([map.getCenter().lat, map.getCenter().lng]); showVeh(); drawOfficialFuel();
 }).catch(() => {});
 $('#lFuel').addEventListener('click', () => setTimeout(drawOfficialFuel));
+/* anonymous usage counters for the owner's dashboard: only totals (no id, no cookie, no position, nothing stored on the phone) */
+const STAT_NS = 'cinquantino-a7f3', STAT_ON = !/^(localhost|127\.|\[::1\])/.test(location.hostname);
+const dayKey = () => { const d = new Date(); return '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+function stat(k, daily) {
+  if (!STAT_ON) return;
+  for (const key of daily ? [k, k + '-' + dayKey()] : [k]) fetch(`https://abacus.jasoncameron.dev/hit/${STAT_NS}/${key}`, { keepalive: true }).catch(() => {});
+}
 const ZONE = { ER: [43.7, 9.19, 45.14, 12.76], NA: [40.55, 13.85, 41.0, 14.62], RM: [41.45, 11.7, 42.3, 13.3] }, zoneDone = new Set();
 function loadZones() {
   const b = map.getBounds();
@@ -1963,7 +1972,9 @@ const mobile = () => innerWidth <= 720;
 function sheet(st) { const p = $('#panel'); p.classList.toggle('min', st === 'min'); p.classList.toggle('full', st === 'full'); }
 function collapseMobile() { if (mobile()) sheet('min'); }
 let tab = 'route';
+let lastTab = '';
 function setTab(t, open = true) {
+  if (t !== lastTab && lastTab) stat('t-' + t); lastTab = t;
   tab = t;
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === t));
   document.querySelectorAll('#body [data-tab]').forEach(el => { el.style.display = el.dataset.tab === t ? '' : 'none'; });
@@ -2091,7 +2102,7 @@ function onPosition(p) {
   $('#navLeft').textContent = `mancano ${fmtKm(left)}`;
 
   const arriving = [4, 5, 6].includes(next.type);
-  if (arriving && left < 30) { if (!said.has('end')) { said.add('end'); say('Sei arrivato a destinazione.'); } return; }
+  if (arriving && left < 30) { if (!said.has('end')) { said.add('end'); say('Sei arrivato a destinazione.'); stat('arr'); } return; }
   // after a turn: "continue for X km" on long stretches
   const prev = man[n - 1];
   if (prev && !said.has(n - 1 + 'p') && prev.length > 0.8 && prev.verbal_post_transition_instruction && d > 500) {
@@ -2116,7 +2127,7 @@ $('#navBtn').onclick = async () => {
   if (!state.routes.length) return;
   if (!store.get('discOk', false)) { discNav = true; $('#discOk').textContent = 'Ho capito'; $('#discDlg').classList.add('on'); return; }
   if (!navigator.geolocation) return toast('Posizione non disponibile su questo dispositivo');
-  navOn = true; UI.nav = true; navFollow = true; said.clear(); routeKey = ''; followed = false;
+  navOn = true; UI.nav = true; navFollow = true; said.clear(); routeKey = ''; followed = false; stat('nav');
   $('#nav').classList.add('on'); document.body.classList.add('navigating'); $('#tools').classList.remove('open');
   if (marks.from) marks.from.setOpacity(0);
   const man = state.routes[state.sel].t.legs[0].maneuvers;
@@ -2301,6 +2312,8 @@ $('#copyPos').onclick = async () => {
 showVeh();
 initV3();
 drawParks();
+stat('open', true); stat(matchMedia('(pointer:coarse)').matches ? 'mob' : 'desk');
+setInterval(() => { if (!document.hidden) stat('min', true); }, 60000);
 // on opening: "La mia posizione" saved last time is old, so ask the GPS again before calculating
 if (state.from && state.to) {
   if (state.from.name === 'La mia posizione') locate().then(ll => { setPoint('from', { name: 'La mia posizione', ll }); route(); }).catch(() => {});
