@@ -586,15 +586,32 @@ const banLayer = L.layerGroup().addTo(map);
 /* motorways, trunk roads and motorroads are removed from the base map (hideBannedRoads). The few ordinary roads
    with a "no mopeds" sign cannot be told apart in the map tiles, so they are covered with the colour of the map ground */
 map.createPane('erase').style.zIndex = 250;
-const eraseR = L.canvas({ pane: 'erase', padding: 0.5 }), eraseLayer = L.layerGroup().addTo(map), erased = [];
+const eraseR = L.canvas({ pane: 'erase', padding: 0.5 }), eraseLayer = L.layerGroup().addTo(map);
+const eraseCells = new Map(), ES = 0.05, eraseOn = new Map(); // banned roads by small square; the squares drawn now
 const eraseW = () => { const z = map.getZoom(); return z >= 17 ? 26 : z >= 16 ? 18 : z >= 15 ? 13 : z >= 13 ? 9 : 6; };
 const eraseC = () => isDark() ? 'rgb(12,12,12)' : '#f6f0e8';
 function addBanned(list) {
   indexBanned(list);
   for (const r of list) if (!r.tu && !/^(motorway|trunk|construction)/.test(r.h))
-    erased.push(L.polyline(r.g, { pane: 'erase', renderer: eraseR, color: eraseC(), weight: eraseW(), opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(eraseLayer));
+    for (const k of new Set(r.g.map(p => Math.floor(p[0] / ES) + ':' + Math.floor(p[1] / ES)))) {
+      if (!eraseCells.has(k)) eraseCells.set(k, []);
+      eraseCells.get(k).push(r.g);
+      if (eraseOn.has(k)) { eraseOn.get(k).remove(); eraseOn.delete(k); }
+    }
+  eraseView();
 }
-map.on('zoomend', () => { const w = eraseW(), c = eraseC(); for (const l of erased) l.setStyle({ weight: w, color: c }); }); // roads banned to 50cc are removed from the base map itself (hideBannedRoads); kept here only to check the route
+// roads banned to 50cc are covered on the base map: only the squares on screen are drawn, one shape per square (fast on phones)
+function eraseView() {
+  if (map.getZoom() < 9) { for (const l of eraseOn.values()) l.remove(); eraseOn.clear(); return; }
+  const b = map.getBounds().pad(.3), want = new Set();
+  for (let a = Math.floor(b.getSouth() / ES); a <= Math.floor(b.getNorth() / ES); a++)
+    for (let o = Math.floor(b.getWest() / ES); o <= Math.floor(b.getEast() / ES); o++) want.add(a + ':' + o);
+  for (const [k, l] of eraseOn) if (!want.has(k)) { l.remove(); eraseOn.delete(k); }
+  const st = { pane: 'erase', renderer: eraseR, color: eraseC(), weight: eraseW(), opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false };
+  for (const k of want) if (!eraseOn.has(k) && eraseCells.has(k)) eraseOn.set(k, L.polyline(eraseCells.get(k), st).addTo(eraseLayer));
+}
+map.on('moveend', eraseView);
+map.on('zoomend', () => { const w = eraseW(), c = eraseC(); for (const l of eraseOn.values()) l.setStyle({ weight: w, color: c }); });
 function drawBan(r) {
   const label = (r.r ? r.r + (r.r === 'SS3bis' ? ' (E45)' : r.r === 'SS726' ? ' (Secante)' : '') : (r.n || 'Strada a scorrimento veloce'));
   if (!r.tu) L.polyline(r.g, { pane: 'ban', renderer: lineR, color: '#fff', weight: 6, opacity: .85, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(banLayer);
@@ -1556,7 +1573,7 @@ function brProfile(force) {
 }
 setTimeout(() => brProfile().catch(() => {}), 1500); // ready before the first calculation
 // start or end inside a place a moped cannot enter (pedestrian zone, closed area): use the nearest allowed road
-const NUDGE = [[0, 0]].concat([60, 150, 300].flatMap(m => [0, 45, 90, 135, 180, 225, 270, 315].map(a => [m, a])));
+const STEPS = [0, 150, 350, 700, 1100]; // how far to move a point that a moped cannot reach (big pedestrian centres too)
 const nudge = (p, [m, a]) => m ? [p[0] + m * Math.cos(a * rad) / 111320, p[1] + m * Math.sin(a * rad) / (111320 * Math.cos(p[0] * rad))] : p;
 // the map service (free, shared) refuses requests that come too close together: one at a time, with a short gap, and retry
 const VH = 'https://valhalla1.openstreetmap.de/';
@@ -1569,35 +1586,38 @@ async function vh(path, body, ms = 20000) {
     const r = await fetch(VH + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tmo(ms) });
     const txt = await r.text();
     if ((r.status === 429 || /retry later/i.test(txt)) && t < 5) { await new Promise(z => setTimeout(z, 1000 * (t + 1))); continue; }
-    try { return JSON.parse(txt); } catch { throw new Error('servizio mappe non disponibile'); }
+    try { return JSON.parse(txt); } catch { const e = new Error('servizio mappe non disponibile'); e.busy = true; throw e; }
   }
 }
-let brMovedTo = false, brFrom = 0, brTo = 0, brA = null, brB = null, brSnapped = false;
-// nearest road a moped may use (the map service's own answer), for a point in a field, a wood, a private area
-async function snapRoad(p) {
+let brMovedTo = false, brA = null, brB = null;
+// the map service's own moped route between two points: it shows which roads lead out of a closed area
+async function vhShape(A, B) {
   try {
-    const j = await vh('locate', { locations: [{ lat: p[0], lon: p[1], search_filter: { min_road_class: 'residential', max_road_class: 'primary' } }], costing: 'motor_scooter' }, 10000);
-    const e = j[0] && j[0].edges && j[0].edges[0];
-    return e ? [e.correlated_lat, e.correlated_lon] : p;
-  } catch { return p; }
+    const j = await vh('route', { locations: [A, B].map(p => ({ lat: p[0], lon: p[1], search_filter: { min_road_class: 'residential', max_road_class: 'primary' } })), costing: 'motor_scooter' }, 12000);
+    const sh = j.trip && decode(j.trip.legs[0].shape);
+    return sh && sh.length > 1 ? sh : null;
+  } catch { return null; }
 }
+const along = (sh, m) => { if (m <= 0) return sh[0]; let acc = 0; for (let i = 1; i < sh.length; i++) { acc += dist(sh[i - 1], sh[i]); if (acc >= m) return sh[i]; } return sh[sh.length - 1]; };
 async function brRoute(idx, prof) {
-  for (let tries = 1; ; tries++) {
-    try { return await brTry(idx, prof, nudge(brA || state.from.ll, NUDGE[brFrom]), nudge(brB || state.to.ll, NUDGE[brTo])); }
-    catch (e) {
-      const m = e.message, last = NUDGE.length - 1;
-      if (tries >= 10) throw e;
-      if (!brSnapped && /island|not mapped|no track found|no route found/i.test(m)) {
-        brSnapped = true; [brA, brB] = await Promise.all([snapRoad(state.from.ll), snapRoad(state.to.ll)]);
-        brFrom = brTo = 0; brMovedTo = dist(brB, state.to.ll) > 40; // the arrival was moved: say so
-        continue;
-      }
-      if (/target island|to-position/i.test(m) && brTo < last) { brTo++; continue; }
-      if (/island|from-position|not mapped/i.test(m) && brFrom < last) { brFrom++; continue; }
-      if (/no track found|no route found/i.test(m) && (brTo < last || brFrom < last)) { if (tries % 2 && brTo < last) brTo++; else if (brFrom < last) brFrom++; else brTo++; continue; }
-      throw e;
-    }
+  const A = brA || state.from.ll, B = brB || state.to.ll;
+  let first;
+  try { return await brTry(idx, prof, A, B); }
+  catch (e) { if (e.busy || !/island|not mapped|position|no track|no route/i.test(e.message)) throw e; first = e; }
+  // a point a moped cannot reach (pedestrian centre, closed area, field): move it along the road that leads out of there,
+  // a little more each time, ONE request at a time (the route server is free and shared: never a burst of requests)
+  const m = first.message, onlyB = /target island|to-position/i.test(m), onlyA = /from-position/i.test(m);
+  const sh = await vhShape(A, B), rev = sh && sh.slice().reverse();
+  const pA = d => sh ? along(sh, d) : nudge(A, [d, 0]), pB = d => sh ? along(rev, d) : nudge(B, [d, 180]);
+  const cand = [];
+  if (!onlyA) for (const d of STEPS) cand.push([A, pB(d)]);        // the arrival first: the start is where the boy really is
+  if (!onlyB) for (const d of STEPS) cand.push([pA(d), B]);
+  if (!onlyA && !onlyB) for (const d of STEPS.slice(1)) cand.push([pA(d), pB(d)]);
+  for (const [a, b] of cand.slice(0, 12)) {
+    try { const r = await brTry(idx, prof, a, b); brA = a; brB = b; brMovedTo = dist(b, state.to.ll) > 40; return r; }
+    catch (e) { if (e.busy) throw e; }
   }
+  throw first;
 }
 async function brTry(idx, prof, a, b) {
   const ll = p => p[1].toFixed(6) + ',' + p[0].toFixed(6);
@@ -1609,11 +1629,14 @@ async function brTry(idx, prof, a, b) {
   let r, t;
   for (let k = 0; ; k++) {
     r = await fetch(u, { signal: tmo(30000) }); t = await r.text();
-    if (r.ok || k === 3 || !/watchdog|busy|overload/i.test(t) && r.status < 500) break;
-    await new Promise(z => setTimeout(z, 700 + k * 700));
+    const busy = r.status === 429 || r.status >= 500 || /watchdog|busy|overload|retry later/i.test(t);
+    if (!busy && (r.ok || r.status < 500)) break;
+    if (k === 3) { const e = new Error('servizio percorsi occupato'); e.busy = true; throw e; } // a free shared server: it is busy, not a missing road
+    await new Promise(z => setTimeout(z, 700 + k * 900));
   }
   if (!r.ok) throw new Error(t.slice(0, 120) || 'brouter ' + r.status);
-  const ft = JSON.parse(t).features[0], sh = ft.geometry.coordinates.map(c => [c[1], c[0]]);
+  let j; try { j = JSON.parse(t); } catch { const e = new Error('servizio percorsi occupato'); e.busy = true; throw e; }
+  const ft = j.features[0], sh = ft.geometry.coordinates.map(c => [c[1], c[0]]);
   sh.time = +ft.properties['total-time'] || 0; return sh;
 }
 const pathLen = sh => sh.reduce((a, p, i) => i ? a + dist(sh[i - 1], p) : 0, 0);
@@ -1667,7 +1690,7 @@ async function verifyPath(shape) {
   if (ps.length > 1) { // long path: each piece is checked; the ids of all of them together
     const rs = await Promise.all(ps.map(p => verifyPath(p)));
     if (rs.some(r => !r)) return false;
-    const ids = rs.flat(); ids.skip = new Set(); let off = 0;
+    const ids = rs.flat(); ids.skip = new Set(); ids.pt = new Map(rs.flatMap(r => [...r.pt])); let off = 0;
     rs.forEach((r, i) => { r.skip.forEach(x => ids.skip.add(x + off)); off += ps[i].length - 1; });
     return ids;
   }
@@ -1675,12 +1698,13 @@ async function verifyPath(shape) {
 }
 async function verifyOnce(shape) {
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'auto', shape_match: 'map_snap',
-    filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names', 'edge.way_id', 'matched.type'], action: 'include' } };
+    filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names', 'edge.way_id', 'edge.begin_shape_index', 'edge.end_shape_index', 'shape', 'matched.type'], action: 'include' } };
   const j = await vh('trace_attributes', body);
   const e = j.edges; if (!e || !e.length) throw new Error('verifica non disponibile: ' + (j.error || ''));
   const bad = e.filter((x, i) => (BAD_CLASS.includes(x.road_class) || BAD_USE.includes(x.use)) && !((i === 0 || i === e.length - 1) && x.length < 0.06));
   if (bad.length) { console.warn('scartato', bad); return false; }
-  const ids = e.map(x => x.way_id);
+  const ids = e.map(x => x.way_id), msh = j.shape ? decode(j.shape) : [];
+  ids.pt = new Map(e.map(x => [x.way_id, msh[Math.round(((x.begin_shape_index || 0) + (x.end_shape_index || 0)) / 2)]]).filter(x => x[1])); // where each road is
   ids.skip = new Set((j.matched_points || []).map((m, i) => m.type === 'unmatched' ? i : -1).filter(i => i >= 0));
   return ids;
 }
@@ -1689,7 +1713,7 @@ const bannedOn = ids => ids.filter(id => banIds.has(id));
 // all the checks of one path at the same time: second map (road types), directions on the whole path, banned-road data
 async function checkPath(sh) {
   const banP = banAlong([sh]).catch(() => false);
-  const ids = await verifyPath(sh).catch(() => false);
+  const ids = await verifyPath(sh).catch(e => { if (e.busy) throw e; return false; }); // a busy server is not a bad road
   if (!ids) return null;
   const [t, ban] = await Promise.all([narrate(sh, ids.skip), banP]);
   const hit = bannedOn(ids); if (hit.length) { console.warn('strade vietate', hit); return null; }
@@ -1697,11 +1721,11 @@ async function checkPath(sh) {
 }
 async function safeTrips(go) {
   go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
-  brFrom = 0; brTo = 0; brA = brB = null; brSnapped = false; brMovedTo = false;
+  brA = brB = null; brMovedTo = false;
   const slow = setTimeout(() => { if (/Calcolo percorso sicuro/.test(go.textContent)) go.innerHTML = '<span class="spin"></span>Il server è lento, attendo ancora…'; }, 8000);
   let prof, first;
   try { prof = await brProfile(); } catch (e) { clearTimeout(slow); throw e; }
-  try { first = await brRoute(0, prof); } catch (e) { if (/island|not mapped/i.test(e.message)) throw e; prof = await brProfile(true); first = await brRoute(0, prof); }
+  try { first = await brRoute(0, prof); } catch (e) { if (e.busy || /island|not mapped|position|no track|no route/i.test(e.message)) throw e; prof = await brProfile(true); first = await brRoute(0, prof); } // only an expired profile is sent again
   clearTimeout(slow);
   go.innerHTML = '<span class="spin"></span>Verifico ogni strada…';
   let c = await checkPath(first);
@@ -1728,24 +1752,25 @@ async function moreAlts(run, prof) {
 }
 async function valhallaTrips(body, go) {
   body = JSON.parse(JSON.stringify(body));
-  let trips, snapped = false;
-  for (let k = 0; k < 6; k++) {
-    let j = await vh('route', body);
-    if (!j.trip && !trips && !snapped) { // a point in a wood, on a track, in a closed area: start/arrive at the nearest ordinary road
-      snapped = true; body.locations.forEach(l => l.search_filter = { min_road_class: 'residential', max_road_class: 'primary' });
-      j = await vh('route', body);
-      if (j.trip) brMovedTo = true;
-    }
-    if (!j.trip) { if (trips) break; throw new Error(j.error || 'nessun percorso'); }
-    trips = [j.trip, ...(j.alternates || []).map(a => a.trip)];
-    const bad = banPoints(decode(j.trip.legs[0].shape)).filter(p => dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60);
-    if (!bad.length || k === 5 || body.exclude_polygons.length >= 19) break;
-    body.exclude_polygons = body.exclude_polygons.concat(bad.slice(0, 19 - body.exclude_polygons.length).map(p => square(p)));
+  // start and arrive on an ordinary road (never on a footway or in a pedestrian square, where the check would refuse the route)
+  body.locations.forEach(l => l.search_filter = { min_road_class: 'residential', max_road_class: 'primary' });
+  let out = [];
+  for (let k = 0; k < 4; k++) {
+    const j = await vh('route', body);
+    if (!j.trip) { if (k) break; throw new Error(j.error || 'nessun percorso'); }
+    const trips = [j.trip, ...(j.alternates || []).map(a => a.trip)], shapes = trips.map(t => decode(t.legs[0].shape));
+    const [ids, banOk] = await Promise.all([Promise.all(shapes.map(sh => verifyPath(sh).catch(e => { if (e.busy) throw e; return false; }))), banAlong(shapes).catch(() => false)]);
+    if (!banOk) throw new Error('controllo delle strade vietate non disponibile');
+    out = trips.filter((t, i) => { if (!ids[i] || bannedOn(ids[i]).length) return false; t.ids = ids[i]; return true; });
+    if (out.length) break;
+    // every route found uses a road banned to 50cc: exclude those roads, where they are, and ask again
+    const pts = [];
+    for (const p of ids.flatMap(x => x ? bannedOn(x).map(id => x.pt.get(id)) : []).concat(banPoints(shapes[0])))
+      if (p && dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60 && !pts.some(q => dist(p, q) < 40)) pts.push(p);
+    const room = 19 - body.exclude_polygons.length;
+    if (!pts.length || room <= 0) break;
+    body.exclude_polygons = body.exclude_polygons.concat(pts.slice(0, room).map(p => square(p, 15)));
   }
-  const shapes = trips.map(t => decode(t.legs[0].shape));
-  const [ids, banOk] = await Promise.all([Promise.all(shapes.map(sh => verifyPath(sh).catch(() => false))), banAlong(shapes).catch(() => false)]);
-  if (!banOk) throw new Error('controllo delle strade vietate non disponibile');
-  const out = trips.filter((t, i) => { if (!ids[i] || bannedOn(ids[i]).length) return false; t.ids = ids[i]; return true; });
   if (!out.length) { const e = new Error('i percorsi trovati non hanno superato la verifica delle strade'); e.final = true; throw e; }
   out.verified = true; out.banOk = true; return out;
 }
@@ -1769,8 +1794,8 @@ async function route() {
     let res = await Promise.race([brP, new Promise(r => setTimeout(() => r(null), 7000))]);
     if (!res || res.e) {
       if (res && res.e) console.warn('BRouter', res.e);
-      const vaP = valhallaTrips(body, go).then(t => ({ t }), e => ({ e }));
-      res = await new Promise(done => { let left = 2, err = null; for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (!err || x.e.final) err = x; if (--left === 0) done(err); else setTimeout(() => done(err), 15000); }); });
+      const vaP = valhallaTrips(body, go).then(t => ({ t }), e => (console.warn('Valhalla', e.message), { e }));
+      res = await new Promise(done => { let left = 2, err = null; for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (!err || (x.e.busy && !err.e.busy) || (x.e.final && !err.e.busy)) err = x; if (--left === 0) done(err); else setTimeout(() => done(err), 15000); }); });
     }
     if (!res.t) throw res.e;
     trips = res.t;
@@ -1790,7 +1815,7 @@ async function route() {
     if (trips.prof) moreAlts(run, trips.prof);
     if (!navOn) { stat('route', true); const z = Object.keys(ZONE).find(k => { const b = ZONE[k], p = state.to.ll; return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }); stat('r-' + (z || 'IT')); }
     const end = state.routes[0].shape, off = Math.round(dist(end[end.length - 1], state.to.ll));
-    if (brTo || brMovedTo || off > 120) toast(off > 120 ? `Il punto di arrivo non è su una strada consentita ai 50cc: ti porto alla più vicina, a ${off >= 1000 ? (off / 1000).toFixed(1).replace('.', ',') + ' km' : off + ' m'} dal punto scelto.` : 'L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 7000);
+    if (brMovedTo || off > 120) toast(off > 120 ? `Il punto di arrivo non è su una strada consentita ai 50cc: ti porto alla più vicina, a ${off >= 1000 ? (off / 1000).toFixed(1).replace('.', ',') + ' km' : off + ' m'} dal punto scelto.` : 'L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 7000);
   } catch (e) {
     if (run !== routeRun) return;
     stat('fail');
@@ -1953,9 +1978,14 @@ function stat(k, daily) {
   if (!STAT_ON) return;
   for (const key of daily ? [k, k + '-' + dayKey()] : [k]) fetch(`https://abacus.jasoncameron.dev/hit/${STAT_NS}/${key}`, { keepalive: true }).catch(() => {});
 }
-const ZONE = { ER: [43.7, 9.19, 45.14, 12.76], NA: [40.55, 13.85, 41.0, 14.62], RM: [41.45, 11.7, 42.3, 13.3],
-  PI: [44.05, 6.62, 46.47, 9.22], LI: [43.75, 7.49, 44.68, 10.07], LO: [44.68, 8.49, 46.64, 11.43], TA: [45.67, 10.38, 47.09, 12.48],
-  VE: [44.79, 10.62, 46.68, 13.10], FV: [45.58, 12.32, 46.65, 13.92] }, zoneDone = new Set(), zoneBad = new Set(), zoneIds = new Set();
+const ZONE = { // the regions with downloaded data: all of Italy (same boxes as tools/zone.py)
+  PI: [44.05, 6.62, 46.47, 9.22], LI: [43.75, 7.49, 44.68, 10.07], LO: [44.68, 8.49, 46.64, 11.43],
+  TA: [45.67, 10.38, 47.09, 12.48], VE: [44.79, 10.62, 46.68, 13.10], FV: [45.58, 12.32, 46.65, 13.92],
+  ER: [43.70, 9.19, 45.14, 12.76], TO: [42.23, 9.68, 44.48, 12.38], UM: [42.36, 11.88, 43.62, 13.27],
+  MA: [42.68, 12.18, 43.97, 13.92], RM: [40.78, 11.44, 42.85, 14.03], AB: [41.68, 13.01, 42.90, 14.79],
+  MO: [41.36, 13.94, 42.07, 15.17], NA: [39.98, 13.76, 41.51, 15.81], PU: [39.79, 14.93, 42.23, 18.52],
+  BA: [39.89, 15.33, 41.14, 16.87], CL: [37.91, 15.63, 40.15, 17.21], SI: [35.49, 11.92, 38.82, 15.66],
+  SA: [38.85, 8.12, 41.32, 9.84] }, zoneDone = new Set(), zoneBad = new Set(), zoneIds = new Set();
 function loadZones() {
   const b = map.getBounds();
   for (const [k, z] of Object.entries(ZONE)) {
