@@ -1784,7 +1784,8 @@ async function checkPath(sh) {
   const bad = (ids.bad || []).filter(x => !legalAt(sh, x.pt)); if (bad.length) { console.warn('scartato', bad); return null; }
   const [t, ban] = await Promise.all([narrate(sh, ids.skip), banP]);
   const all = bannedOn(ids), hit = all.filter(id => !legalAt(sh, ids.pt.get(id))); if (hit.length) { console.warn('strade vietate', hit); return null; }
-  t.ids = all.length ? Object.assign(ids.filter(id => !all.includes(id)), { pt: ids.pt, skip: ids.skip }) : ids; // forgiven: BRouter's own tags prove a legal road there return { t, ban };
+  t.ids = all.length ? Object.assign(ids.filter(id => !all.includes(id)), { pt: ids.pt, skip: ids.skip }) : ids; // forgiven: BRouter's own tags prove a legal road there
+  return { t, ban };
 }
 async function safeTrips(go) {
   if (!routeVia.length) go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
