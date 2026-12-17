@@ -56,7 +56,7 @@ def main():
             continue
         st[r['idImpianto']] = {
             'id': r['idImpianto'], 'p': pv, 'n': r.get('Nome Impianto', '')[:60], 'br': r.get('Bandiera', '')[:30],
-            'a': r.get('Indirizzo', '')[:80], 'c': r.get('Comune', '').title()[:40], 'la': round(la, 5), 'lo': round(lo, 5)}
+            'a': r.get('Indirizzo', '')[:80], 'c': r.get('Comune', '').title()[:40], 'la': round(la, 5), 'lo': round(lo, 5), **({'au': 1} if 'autostrad' in r.get('Tipo Impianto', '').lower() else {})}  # au: on a motorway, never a stop for a 50cc
 
     recent = datetime.datetime.now() - datetime.timedelta(days=10)
     for r in prices:

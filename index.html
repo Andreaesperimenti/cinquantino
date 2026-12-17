@@ -161,10 +161,14 @@ ol.steps{list-style:none;margin:0;padding:0}
 .shot input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .garage label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .garage select,.garage .num{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink)}
-.nums{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.nums{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
 .gnote{grid-column:1/-1;margin:0;color:var(--mute);font-size:13px}
 .fuelEst{margin-top:10px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
 .fuelEst b{display:block;font-size:20px;color:var(--ink)}
+.stops{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#ff7a1a 10%,transparent);font-size:14px;line-height:1.4}
+.stops ol{margin:8px 0 0;padding-left:20px}.stops li{margin:4px 0}.stops small{display:block;color:var(--mute);font-size:12px}.stops p{margin:8px 0 0;font-size:13px}
+.stopPin{width:34px;height:34px;border-radius:50%;background:#ff7a1a;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;position:relative}
+.stopPin b{position:absolute;right:-6px;top:-6px;background:#1b2f57;color:#fff;font:700 11px/18px Inter,sans-serif;min-width:18px;height:18px;border-radius:9px;text-align:center}
 .me.photo{width:52px;height:52px;background:var(--bg) center/cover no-repeat;border:3px solid #fff;box-shadow:0 0 0 3px var(--brand),0 6px 16px rgba(0,0,0,.45)}
 .end.photo{width:44px;height:44px;background:#fff center/cover no-repeat;border:3px solid #fff;box-shadow:0 0 0 3px var(--ok),0 4px 10px rgba(0,0,0,.4)}
 #hud{position:fixed;z-index:1050;top:16px;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 32px));display:none;background:#121826;color:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 10px 40px rgba(0,0,0,.45);font-size:14px}
@@ -341,6 +345,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
       <div class="big"><strong id="sDist"></strong><em id="sTime"></em></div>
       <div class="alts" id="alts"></div>
       <div class="fuelEst" id="fuelEst"></div>
+      <div id="stopBox"></div>
       <div class="safe" id="safe"></div>
       <div class="acts">
         
@@ -378,8 +383,9 @@ body.explore #tabs,body.explore #locBtn{display:none}
         <div class="shot" id="shot" title="Scatta o scegli una foto del tuo mezzo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="photo" accept="image/*" capture="environment" aria-label="Foto del tuo mezzo"></div>
         <div><label for="veh">Modello</label><select id="veh"></select></div>
         <div class="nums">
-          <div><label for="cons" id="consL">Autonomia (km/l)</label><input class="num" id="cons" type="number" step="1" min="3" max="200" inputmode="decimal"><small id="autHint"></small></div>
+          <div><label for="cons" id="consL">Percorrenza (km/l)</label><input class="num" id="cons" type="number" step="1" min="3" max="200" inputmode="decimal"><small id="autHint"></small></div>
           <div><label for="price" id="priceL">Prezzo (€/l)</label><input class="num" id="price" type="number" step="0.001" min="0.05" max="5" inputmode="decimal"><small id="priceHint"></small></div>
+          <div><label for="tank" id="tankL">Serbatoio (l)</label><input class="num" id="tank" type="number" step="0.1" min="1" max="60" inputmode="decimal"><small id="tankHint"></small></div>
         </div>
         <div class="v3wrap" id="v3wrap"><canvas id="v3prev" width="640" height="380" aria-label="Anteprima 3D del tuo mezzo"></canvas><small id="v3hint">Caricamento del modello 3D…</small></div>
         <div class="colrow"><input type="color" id="vehColor" aria-label="Colore del mezzo"><span id="colHint">Colore del mezzo: preso dalla foto, puoi cambiarlo.</span></div>
@@ -832,6 +838,12 @@ const VEH = [
   { g: 'Microcar diesel', f: 'diesel', items: [['Ligier JS50 Sport Ultimate 2019', 3.2, 'js50', '#8e9297', '#101113'], ['Aixam City / Crossline', 3.2, 'cross', '#c7ccd2'], ['Microcar M.Go', 3.3, 'mgo', '#b3242c', '#26292f'], ['Chatenet CH46', 3.4, 'chatenet', '#1e2026', '#d8432f'], ['Altra microcar diesel', 3.3, 'aixam', '#8d939b']] },
   { g: 'Microcar elettriche', f: 'elettrico', items: [['Citroën Ami', 7.5, 'ami', '#8a9098', '#f08a24'], ['Fiat Topolino', 7.5, 'topolino', '#a6d8c8', '#e9dcc0'], ['Aixam e-City', 9.0, 'aixam', '#f0f0ec'], ['Ligier Myli', 6.8, 'ligier', '#f3f3f1', '#1d1f24'], ['Altra microcar elettrica', 8.0, 'mgo', '#5e7db8', '#26292f']] }
 ];
+// fuel tank (litres) or usable battery (kWh) of each model, from the makers' data: with the consumption it gives the range in km
+const TANK = { 'Piaggio Liberty 50 (4T)': 6, 'Vespa Primavera 50 (4T)': 8, 'Piaggio Zip 50 (4T)': 7.2, 'Kymco Agility 50 (4T)': 5, 'Peugeot Kisbee 50 (4T)': 6.5,
+  'Piaggio Typhoon 50 (2T)': 7, 'Yamaha Aerox 50 (2T)': 6.2, 'Aprilia SR 50 (2T)': 7, 'Malaguti Phantom F12 R (2T)': 7.2, 'Altro scooter 50 a 4 tempi': 6, 'Altro scooter 50 a 2 tempi': 6.5,
+  'Piaggio 1': 2.3, 'Vespa Elettrica 45 km/h': 4.2, 'NIU (MQi, UQi)': 2.1, 'Altro scooter elettrico': 2,
+  'Ligier JS50 Sport Ultimate 2019': 16, 'Aixam City / Crossline': 16, 'Microcar M.Go': 20, 'Chatenet CH46': 18, 'Altra microcar diesel': 16,
+  'Citroën Ami': 5.5, 'Fiat Topolino': 5.5, 'Aixam e-City': 7.5, 'Ligier Myli': 8.3, 'Altra microcar elettrica': 6 };
 const CARS = new Set(['js50', 'ligier', 'aixam', 'cross', 'mgo', 'chatenet', 'ami', 'topolino']);
 const PRICE = { benzina: 1.80, diesel: 1.70, elettrico: 0.30 };
 $('#veh').innerHTML = VEH.map((g, gi) => `<optgroup label="${esc(g.g)}">${g.items.map((x, i) => `<option value="${gi}:${i}">${esc(x[0])}</option>`).join('')}</optgroup>`).join('');
@@ -842,8 +854,9 @@ function veh() {
   const autoAut = Math.round(100 / it[1]), myAut = store.get('aut_' + key, null);
   const pm = AUTO?.province?.[curProv]?.media_self || AUTO?.media_self, autoPrice = g.f === 'benzina' ? pm?.benzina : g.f === 'diesel' ? pm?.gasolio : null;
   const myPrice = store.get('myprice_' + g.f, null);
+  const autoTank = TANK[it[0]] || (el ? 3 : 6), tank = store.get('tank_' + key, null) ?? autoTank;
   return { key, pv: AUTO?.province?.[curProv] ? curProv : null, name: it[0], micro: /Microcar/.test(g.g), f: g.f, el, unit: el ? 'kWh' : 'l', st: it[2], col0: it[3], acc: it[4],
-    aut: myAut ?? autoAut, autoAut, autCustom: myAut != null,
+    aut: myAut ?? autoAut, autoAut, autCustom: myAut != null, tank, autoTank, tankCustom: tank !== autoTank, range: Math.round(tank * (myAut ?? autoAut)),
     price: myPrice ?? autoPrice ?? PRICE[g.f], priceCustom: myPrice != null, priceOfficial: myPrice == null && autoPrice != null };
 }
 function showVeh() {
@@ -853,7 +866,9 @@ function showVeh() {
   $('#colHint').innerHTML = myCol ? 'Colore tuo, dalla foto o scelto · <button type="button" data-reset="col">originale</button>' : 'Colore tipico del modello: tocca per cambiarlo';
   if (V3.ready && V3.style !== v.st) rebuildV3();
   $('#veh').value = v.key; $('#cons').value = v.aut; $('#price').value = v.price;
-  $('#consL').textContent = `Autonomia (km/${v.unit})`; $('#priceL').textContent = `Prezzo ${v.f === 'diesel' ? 'gasolio' : v.f === 'elettrico' ? 'energia' : 'benzina'} (€/${v.unit})`;
+  $('#tank').value = v.tank; $('#tankL').textContent = v.el ? 'Batteria (kWh)' : 'Serbatoio (l)';
+  $('#tankHint').innerHTML = `autonomia circa <b>${v.range} km</b>` + (v.tankCustom ? ` · <button type="button" data-reset="tank">automatico (${v.autoTank})</button>` : '');
+  $('#consL').textContent = `Percorrenza (km/${v.unit})`; $('#priceL').textContent = `Prezzo ${v.f === 'diesel' ? 'gasolio' : v.f === 'elettrico' ? 'energia' : 'benzina'} (€/${v.unit})`;
   $('#autHint').innerHTML = v.autCustom ? `personalizzata · <button type="button" data-reset="aut">automatica (${v.autoAut})</button>` : 'automatica dal modello';
   $('#priceHint').innerHTML = v.priceCustom ? `personalizzato · <button type="button" data-reset="price">automatico</button>`
     : v.priceOfficial ? `media self ${v.pv ? 'provincia di ' + v.pv : 'nazionale'}, fonte MIMIT, ${esc(AUTO.estrazione.split('-').reverse().join('/'))}` : v.el ? 'stima della tariffa domestica' : 'stima';
@@ -871,10 +886,11 @@ function drawFuel(km) {
 }
 $('#veh').onchange = () => { store.set('veh', $('#veh').value); showVeh(); };
 $('#cons').onchange = () => { const x = parseFloat($('#cons').value), v = veh(); if (x > 0) store.set('aut_' + v.key, x === v.autoAut ? null : x); showVeh(); };
+$('#tank').onchange = () => { const x = parseFloat($('#tank').value), v = veh(); if (x > 0) store.set('tank_' + v.key, x === v.autoTank ? null : x); showVeh(); };
 $('#price').onchange = () => { const x = parseFloat($('#price').value); if (x > 0) store.set('myprice_' + veh().f, x); showVeh(); };
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-reset]'); if (!r) return;
-  const v = veh(), k = r.dataset.reset; store.set(k === 'aut' ? 'aut_' + v.key : k === 'col' ? 'vehColor_' + v.key : 'myprice_' + v.f, null); showVeh(); if (k === 'col') rebuildV3();
+  const v = veh(), k = r.dataset.reset; store.set(k === 'aut' ? 'aut_' + v.key : k === 'tank' ? 'tank_' + v.key : k === 'col' ? 'vehColor_' + v.key : 'myprice_' + v.f, null); showVeh(); if (k === 'col') rebuildV3();
 });
 $('#photo').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -1619,7 +1635,15 @@ async function brRoute(idx, prof) {
   }
   throw first;
 }
+// a long trip with stops: each stretch between two stops is asked on its own, all together, then joined
 async function brTry(idx, prof, a, b) {
+  if (!routeVia.length) return brLeg(idx, prof, a, b);
+  const pts = [a, ...routeVia.map(x => x.ll), b];
+  const legs = await Promise.all(pts.slice(1).map((p, i) => brLeg(0, prof, pts[i], p)));
+  const sh = legs.flatMap((l, i) => i ? l.slice(1) : l); sh.time = legs.reduce((t, l) => t + l.time, 0);
+  return sh;
+}
+async function brLeg(idx, prof, a, b) {
   const ll = p => p[1].toFixed(6) + ',' + p[0].toFixed(6);
   let u = `${BR}?lonlats=${ll(a)}|${ll(b)}&profile=${prof}&alternativeidx=${idx}&format=geojson`;
   if (state.opt === 'quiet') u += '&profile:quiet=1';
@@ -1628,7 +1652,7 @@ async function brTry(idx, prof, a, b) {
   if (nz.length) u += '&nogos=' + nz.join('|');
   let r, t;
   for (let k = 0; ; k++) {
-    r = await fetch(u, { signal: tmo(30000) }); t = await r.text();
+    r = await fetch(u, { signal: tmo(routeVia.length ? 60000 : 30000) }); t = await r.text();
     const busy = r.status === 429 || r.status >= 500 || /watchdog|busy|overload|retry later/i.test(t);
     if (!busy && (r.ok || r.status < 500)) break;
     if (k === 3) { const e = new Error('servizio percorsi occupato'); e.busy = true; throw e; } // a free shared server: it is busy, not a missing road
@@ -1720,14 +1744,14 @@ async function checkPath(sh) {
   t.ids = ids; return { t, ban };
 }
 async function safeTrips(go) {
-  go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
+  if (!routeVia.length) go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
   brA = brB = null; brMovedTo = false;
   const slow = setTimeout(() => { if (/Calcolo percorso sicuro/.test(go.textContent)) go.innerHTML = '<span class="spin"></span>Il server è lento, attendo ancora…'; }, 8000);
   let prof, first;
   try { prof = await brProfile(); } catch (e) { clearTimeout(slow); throw e; }
   try { first = await brRoute(0, prof); } catch (e) { if (e.busy || /island|not mapped|position|no track|no route/i.test(e.message)) throw e; prof = await brProfile(true); first = await brRoute(0, prof); } // only an expired profile is sent again
   clearTimeout(slow);
-  go.innerHTML = '<span class="spin"></span>Verifico ogni strada…';
+  go.innerHTML = routeVia.length ? '<span class="spin"></span>Verifico ogni strada del viaggio (circa un minuto)…' : '<span class="spin"></span>Verifico ogni strada…';
   let c = await checkPath(first);
   for (const idx of [1, 2]) { if (c) break; try { c = await checkPath(await brRoute(idx, prof)); } catch {} }
   if (!c) { const e = new Error('nessun percorso verificato'); e.final = true; throw e; }
@@ -1774,15 +1798,58 @@ async function valhallaTrips(body, go) {
   if (!out.length) { const e = new Error('i percorsi trovati non hanno superato la verifica delle strade'); e.final = true; throw e; }
   out.verified = true; out.banOk = true; return out;
 }
+/* ---------- long trips: stops at petrol stations, by the range of the vehicle ---------- */
+let routeVia = []; // the stops of the route being calculated
+const stopLayer = L.layerGroup().addTo(map);
+async function fuelStops(A, B, v, go) {
+  const leg = Math.max(25, v.range * 0.75); // a quarter of the tank always left as a reserve
+  if (v.el || dist(A, B) * 1.2 < leg) return [];
+  go.innerHTML = '<span class="spin"></span>Percorso lungo: cerco i benzinai…';
+  let sh = null;
+  try { const j = await vh('route', { locations: [A, B].map(p => ({ lat: p[0], lon: p[1] })), costing: dist(A, B) < 140000 ? 'motor_scooter' : 'motorcycle',
+      costing_options: { motorcycle: { use_highways: 0, use_tolls: 0, use_trails: 0 } } }, 20000); sh = j.trip && decode(j.trip.legs[0].shape); } catch {}
+  if (!sh || sh.length < 2) { sh = []; for (let i = 0; i <= 200; i++) sh.push([A[0] + (B[0] - A[0]) * i / 200, A[1] + (B[1] - A[1]) * i / 200]); } // at worst, the straight line
+  const cum = [0]; for (let i = 1; i < sh.length; i++) cum.push(cum[i - 1] + dist(sh[i - 1], sh[i]) / 1000);
+  const total = cum[cum.length - 1];
+  if (total < leg) return [];
+  // the stations of the provinces the trip crosses (official MIMIT list), with their place along the way
+  const S = []; for (let i = 0, last = -1; i < sh.length; i++) if (last < 0 || cum[i] - cum[last] >= 0.4 || i === sh.length - 1) { S.push(i); last = i; }
+  const cell = new Map(), C = 0.05, key = p => Math.floor(p[0] / C) + ':' + Math.floor(p[1] / C);
+  for (const i of S) { const k = key(sh[i]); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); }
+  const provs = Object.keys(AUTO?.province || {}).filter(k => { const [a, w, n, e] = AUTO.province[k].bb; return S.some(i => sh[i][0] >= a && sh[i][0] <= n && sh[i][1] >= w && sh[i][1] <= e); });
+  await Promise.all(provs.map(k => FUELP[k] || (FUELP[k] = fetch(`prezzi/${k}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => (FUELP[k] = j || { distributori: [] })))));
+  const cand = [];
+  for (const k of provs) for (const d of (FUELP[k]?.distributori || [])) {
+    if (d.au || /autostrad|\bA\d{1,2}\b|raccordo|tangenziale/i.test(d.a || '') || (v.f === 'diesel' ? !(d.gs || d.gv) : !(d.bs || d.bv))) continue; // never a motorway station
+    const p = [d.la, d.lo], [a, o] = key(p).split(':').map(Number); let best = null;
+    for (let x = a - 1; x <= a + 1; x++) for (let y = o - 1; y <= o + 1; y++) for (const i of cell.get(x + ':' + y) || []) { const m = dist(p, sh[i]); if (m < 1500 && (!best || m < best.off)) best = { off: m, at: cum[i] }; }
+    if (best) cand.push({ ...best, ll: p, n: d.n, c: d.c, pr: v.f === 'diesel' ? d.gs || d.gv : d.bs || d.bv });
+  }
+  // greedy: from the start, the furthest station still well inside the range; then again from there
+  const stops = []; let pos = 0;
+  while (total - pos > leg) {
+    const ok = cand.filter(c => c.at > pos + leg * 0.4 && c.at <= pos + leg);
+    if (!ok.length) { stops.missing = true; break; }
+    const c = ok.reduce((b, x) => x.at - x.off / 2000 > b.at - b.off / 2000 ? x : b);
+    stops.push(c); pos = c.at;
+    if (stops.length > 20) break;
+  }
+  stops.total = total;
+  return stops;
+}
 let routeRun = 0;
 async function route() {
   if (!state.from || !state.to) { toast('Inserisci partenza e destinazione'); return; }
-  if (dist(state.from.ll, state.to.ll) > 150000) { toast('Destinazione troppo lontana per un 50cc (oltre 150 km in linea d’aria): scegli una tappa intermedia.', 7000); return; }
   const run = ++routeRun; routeAbort.abort(); routeAbort = new AbortController();
   const go = $('#go'); go.disabled = true; go.innerHTML = '<span class="spin"></span>Calcolo in corso…';
+  // a long trip is never refused: it gets stops at petrol stations, by the range of the vehicle
+  const veh0 = veh(); routeVia = [];
+  try { routeVia = await fuelStops(state.from.ll, state.to.ll, veh0, go); } catch (e) { console.warn('tappe', e); }
+  if (routeVia.length) go.innerHTML = `<span class="spin"></span>Calcolo ${routeVia.length + 1} tratti con ${routeVia.length === 1 ? 'una tappa' : routeVia.length + ' tappe'} dal benzinaio…`;
+  if (run !== routeRun) return;
   const co = { top_speed: 45, use_primary: state.opt === 'quiet' ? 0.1 : 0.5, use_hills: state.opt === 'hills' ? 0.05 : 0.5, use_highways: 0 };
-  const body = { locations: [{ lat: state.from.ll[0], lon: state.from.ll[1] }, { lat: state.to.ll[0], lon: state.to.ll[1] }],
-    costing: 'motor_scooter', costing_options: { motor_scooter: co }, alternates: 2,
+  const body = { locations: [state.from.ll, ...routeVia.map(x => x.ll), state.to.ll].map((p, i, a) => ({ lat: p[0], lon: p[1], type: i && i < a.length - 1 ? 'through' : 'break' })), // the stops do not split the trip
+    costing: 'motor_scooter', costing_options: { motor_scooter: co }, alternates: routeVia.length ? 0 : 2,
     exclude_polygons: avoidZtl ? ZTL.filter(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r).map(z => circle(z).map(([la, lo]) => [lo, la])) : [],
     directions_options: { language: 'it-IT', units: 'kilometers' } };
   try {
@@ -1791,8 +1858,10 @@ async function route() {
     // 2) If it is slow (it is a free shared server) or fails, Valhalla's moped profile runs too: the first route that
     //    passes ALL the checks wins. Valhalla's routes must also pass the banned-road list, by exact id, or they are refused.
     const brP = safeTrips(go).then(t => ({ t }), e => ({ e }));
-    let res = await Promise.race([brP, new Promise(r => setTimeout(() => r(null), 7000))]);
-    if (!res || res.e) {
+    // beyond 150 km the second service cannot help (it stops at 200 km): only the safe one, with all the time it needs
+    const longTrip = routeVia.length > 0 || dist(state.from.ll, state.to.ll) > 150000;
+    let res = await (longTrip ? brP : Promise.race([brP, new Promise(r => setTimeout(() => r(null), 7000))]));
+    if (!longTrip && (!res || res.e)) {
       if (res && res.e) console.warn('BRouter', res.e);
       const vaP = valhallaTrips(body, go).then(t => ({ t }), e => (console.warn('Valhalla', e.message), { e }));
       res = await new Promise(done => { let left = 2, err = null; for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (!err || (x.e.busy && !err.e.busy) || (x.e.final && !err.e.busy)) err = x; if (--left === 0) done(err); else setTimeout(() => done(err), 15000); }); });
@@ -1812,7 +1881,8 @@ async function route() {
       if (dist(sh[0], state.from.ll) > 1500) { backRoute(); throw new Error('far:partenza'); }
       if (dist(sh[sh.length - 1], state.to.ll) > 1500) { backRoute(); throw new Error('far:arrivo'); } }
     state.sel = 0; drawRoute(!navOn);
-    if (trips.prof) moreAlts(run, trips.prof);
+    state.stops = routeVia; drawStops(veh0);
+    if (trips.prof && !routeVia.length) moreAlts(run, trips.prof);
     if (!navOn) { stat('route', true); const z = Object.keys(ZONE).find(k => { const b = ZONE[k], p = state.to.ll; return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }); stat('r-' + (z || 'IT')); }
     const end = state.routes[0].shape, off = Math.round(dist(end[end.length - 1], state.to.ll));
     if (brMovedTo || off > 120) toast(off > 120 ? `Il punto di arrivo non è su una strada consentita ai 50cc: ti porto alla più vicina, a ${off >= 1000 ? (off / 1000).toFixed(1).replace('.', ',') + ' km' : off + ' m'} dal punto scelto.` : 'L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 7000);
@@ -1827,6 +1897,20 @@ async function route() {
     console.warn('percorso non trovato:', m);
     if (navOn) say('Non trovo un percorso consentito ai cinquantini. Fermati in un posto sicuro.');
   } finally { if (run === routeRun) { go.disabled = false; go.textContent = 'Calcola percorso 50cc'; } }
+}
+function drawStops(v) {
+  stopLayer.clearLayers();
+  const st = state.stops || [], n = x => x.toLocaleString('it-IT', { maximumFractionDigits: 0 });
+  const pump = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
+  st.forEach((x, i) => L.marker(x.ll, { icon: L.divIcon({ className: '', html: `<div class="stopPin">${pump}<b>${i + 1}</b></div>`, iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 900 })
+    .bindTooltip(`Tappa ${i + 1}: ${esc(x.n)}${x.c ? ', ' + esc(x.c) : ''}`).addTo(stopLayer));
+  const box = $('#stopBox'); if (!box) return;
+  if (v.el && state.routes[0] && state.routes[0].t.summary.length > v.range * 0.9)
+    box.innerHTML = `<div class="stops"><b>Percorso più lungo dell’autonomia della batteria (circa ${v.range} km):</b> dovrai ricaricare durante il viaggio. Controlla prima dove farlo.</div>`;
+  else box.innerHTML = st.length ? `<div class="stops"><b>${st.length === 1 ? 'Una tappa' : st.length + ' tappe'} dal benzinaio</b> (autonomia del tuo mezzo circa ${v.range} km, con un quarto di riserva)<ol>`
+    + st.map(x => `<li><b>${esc(x.n)}</b>${x.c ? ' · ' + esc(x.c) : ''}<small>dopo circa ${n(x.at)} km${x.pr ? ' · ' + x.pr.toFixed(3).replace('.', ',') + ' €/l' : ''}</small></li>`).join('') + '</ol>'
+    + (st.missing ? '<p>In un tratto non ho trovato distributori abbastanza vicini: fai il pieno prima di partire.</p>' : '') + '</div>'
+    : st.missing ? '<div class="stops"><b>Percorso lungo:</b> non ho trovato distributori lungo la strada, fai il pieno prima di partire.</div>' : '';
 }
 function drawRoute(fit, quiet) {
   routeLayer.clearLayers();
@@ -1878,7 +1962,7 @@ $('#f').addEventListener('submit', async e => {
 $('#clearBtn').onclick = () => { setPoint('from', null); setPoint('to', null); backRoute(); $('#to').focus(); };
 /* back from a calculated route to the form (fields kept, so they can be changed) */
 function backRoute() {
-  state.routes = []; routeLayer.clearLayers(); $('#summary').style.display = 'none'; $('#stepsSec').hidden = true;
+  state.routes = []; state.stops = []; routeLayer.clearLayers(); stopLayer.clearLayers(); $('#stopBox').innerHTML = ''; $('#summary').style.display = 'none'; $('#stepsSec').hidden = true;
   document.body.classList.remove('hasRoute'); if (mobile()) sheet('mid'); $('#body').scrollTop = 0;
 }
 $('#backBtn').onclick = () => { if (history.state?.route) history.back(); else backRoute(); };
