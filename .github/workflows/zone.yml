@@ -1,14 +1,9 @@
-name: Dati zone (Nord Italia, Napoli, Roma)
+name: Dati zone (tutta Italia)
 
 on:
   workflow_dispatch:
-    inputs:
-      zones:
-        description: 'Zone da aggiornare (es. LO,VE), vuoto = tutte'
-        required: false
-        default: ''
   schedule:
-    - cron: '0 4 1 * *'   # una volta al mese
+    - cron: '0 4 * * 1'   # ogni lunedì: la mappa d'Italia di Geofabrik è aggiornata ogni giorno
 
 permissions:
   contents: write
@@ -16,22 +11,35 @@ permissions:
 jobs:
   aggiorna:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Scarica i dati OpenStreetMap
-        run: python3 tools/zone.py
-        env:
-          ZONES: ${{ github.event.inputs.zones }}
+      - name: Strumenti
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          pip install -q osmium
+      - name: Scarica la mappa d'Italia (OpenStreetMap, Geofabrik)
+        run: curl -sSfL --retry 5 --retry-delay 30 -o italy.osm.pbf https://download.geofabrik.de/europe/italy-latest.osm.pbf
+      - name: Tieni solo quello che serve
+        run: |
+          osmium tags-filter italy.osm.pbf \
+            w/highway=motorway,motorway_link,trunk,trunk_link,pedestrian w/motorroad=yes \
+            w/moped w/mofa w/motorcycle w/motor_vehicle w/vehicle w/access \
+            w/maxspeed=100,110,120,130 w/maxspeed:forward=100,110,120,130 w/maxspeed:backward=100,110,120,130 \
+            nw/amenity=motorcycle_parking,parking,parking_space \
+            -o filtrato.osm.pbf
+          rm italy.osm.pbf
+      - name: Prepara le zone
+        run: python3 tools/zone.py filtrato.osm.pbf
       - name: Pubblica se cambiati
         run: |
           git add -A zone
           if git diff --cached --quiet; then echo "Nessuna novità"; exit 0; fi
           git config user.name "cinquantino-bot"
           git config user.email "cinquantino-bot@users.noreply.github.com"
-          git commit -m "Dati delle zone aggiornati"
-          git pull --rebase
-          git push
+          git commit -q -m "Dati delle zone aggiornati"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && exit 0; sleep 20; done
+          exit 1
