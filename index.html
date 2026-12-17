@@ -1992,9 +1992,9 @@ map.on('moveend', () => {
 
 /* ---------- outside Forlì-Cesena: data from OpenStreetMap for the area on screen ---------- */
 const PARK_Q = b => `nwr["amenity"="motorcycle_parking"](${b});nwr["amenity"="parking"]["motorcycle"~"yes|designated"](${b});nwr["amenity"="parking_space"]["parking_space"~"motorcycle|moped"](${b});`;
-// every way a 50cc may not use, as in the BRouter profile: by type, by sign (moped, motorcycle, motor vehicles, any vehicle), by speed (100+ km/h)
+// every way a 50cc may not use, exactly as in the BRouter profile: by type, by sign, by speed (100+ km/h); moped=yes beats a ban on motorcycles or motor vehicles
 const BAN_R = '^(trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential)$';
-const BAN_Q = b => `way["highway"~"^(motorway|trunk)(_link)?$"](${b});way["motorroad"="yes"](${b});way["moped"~"^(no|use_sidepath)$"]["highway"~"${BAN_R}"](${b});way["motorcycle"~"^(no|private)$"]["highway"~"${BAN_R}"](${b});way["motor_vehicle"~"^(no|private|agricultural|forestry|permit|destination_no)$"]["highway"~"${BAN_R}"](${b});way["maxspeed"~"^(1[0-3][0-9])$"]["highway"~"${BAN_R}"](${b});`;
+const BAN_Q = b => `way["highway"~"^(motorway|trunk)(_link)?$"](${b});way["motorroad"="yes"](${b});way["moped"~"^(no|use_sidepath)$"]["highway"~"${BAN_R}"](${b});way["motorcycle"~"^(no|private|agricultural|permit)$"]["moped"!~"^(yes|designated)$"]["highway"~"${BAN_R}"](${b});way["motor_vehicle"~"^(no|private|agricultural|emergency|permit|psv|hov)$"]["moped"!~"^(yes|designated)$"]["highway"~"${BAN_R}"](${b});way["maxspeed"~"^(1[0-3][0-9])$"]["highway"~"${BAN_R}"](${b});`;
 const seenOsm = new Set();
 function addParks(els, all) {
   const have = new Set(parkings.map(p => p.id)); let n = 0;

@@ -57,8 +57,8 @@ R = '^(trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|t
 def query(bb):
     return f'''[out:json][timeout:300];
 (way["highway"~"^(motorway|trunk)(_link)?$"]({bb});way["motorroad"="yes"]["highway"]({bb});
- way["moped"~"^(no|use_sidepath)$"]["highway"~"{R}"]({bb});way["motorcycle"~"^(no|private)$"]["highway"~"{R}"]({bb});
- way["motor_vehicle"~"^(no|private|agricultural|forestry|permit|destination_no)$"]["highway"~"{R}"]({bb});
+ way["moped"~"^(no|use_sidepath)$"]["highway"~"{R}"]({bb});way["motorcycle"~"^(no|private|agricultural|permit)$"]["moped"!~"^(yes|designated)$"]["highway"~"{R}"]({bb});
+ way["motor_vehicle"~"^(no|private|agricultural|emergency|permit|psv|hov)$"]["moped"!~"^(yes|designated)$"]["highway"~"{R}"]({bb});
  way["maxspeed"~"^(1[0-3][0-9])$"]["highway"~"{R}"]({bb}););out tags geom;
 way["highway"="pedestrian"]({bb});out tags geom;
 (nwr["amenity"="motorcycle_parking"]({bb});nwr["amenity"="parking"]["motorcycle"~"yes|designated"]({bb});
