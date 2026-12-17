@@ -113,7 +113,6 @@ for k, (s, w, n, e) in ZONE.items():
     if len(d['banned']) < 50:  # something went wrong: keep the old file rather than publish an empty list
         print(k, 'troppo poche strade vietate (', len(d['banned']), '): non aggiornata')
         continue
-    json.dump({'zona': k, 'bb': [s, w, n, e], 'data': time.strftime('%Y-%m-%d'), **d}, open(f'zone/{k}.json', 'w'), separators=(',', ':'))
     json.dump(sorted({b['id'] for b in d['banned']}), open(f'zone/{k}-ids.json', 'w'), separators=(',', ':'))
     print(k, len(d['banned']), 'strade vietate,', len(d['ped']), 'pedonali,', len(d['parking']), 'parcheggi')
 
@@ -124,3 +123,11 @@ for d in out.values():
         allp[p['id']] = [round(p['la'], 5), round(p['lo'], 5), p.get('n', ''), p.get('c'), int(bool(p.get('cov'))), int(bool(p.get('fee'))), p.get('t', ''), p['id']]
 json.dump({'data': time.strftime('%Y-%m-%d'), 'p': list(allp.values())}, open('zone/parcheggi.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 print('parcheggi in Italia:', len(allp))
+
+# the map data in small squares (zone/t), downloaded by the phone only where it looks; all or nothing, never half of Italy
+if all(len(d['banned']) >= 50 for d in out.values()):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import riquadri
+    riquadri.write(list(out.values()))
+else:
+    print('riquadri non aggiornati: una regione ha troppo pochi dati')

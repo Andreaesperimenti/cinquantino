@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy – Cinquantino</title>
+<link rel="icon" href="icon.svg">
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(lib/jakarta-latin.woff2) format('woff2')}
+:root{--ink:#1b2333;--mute:#5d6678;--line:#e3ded5;--bg:#faf7f2;--brand:#d8432f}
+@media (prefers-color-scheme:dark){:root{--ink:#eef0f4;--mute:#a7aebb;--line:#2b3140;--bg:#12151c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Plus Jakarta Sans',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:28px;line-height:1.2;margin:8px 0 4px}
+h2{font-size:19px;margin:30px 0 6px}
+p,li{color:var(--mute)}b,strong{color:var(--ink)}
+a{color:var(--brand);font-weight:600}
+ul{padding-left:20px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink)}td{color:var(--mute)}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px}
+.back{display:inline-block;margin-bottom:8px;text-decoration:none}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← Torna alla mappa</a>
+<h1>Privacy</h1>
+<small>Informativa sul trattamento dei dati personali (Regolamento UE 2016/679, "GDPR") · aggiornata il 17 dicembre 2026</small>
+
+<div class="box"><b>In breve.</b> Cinquantino è gratuito e non ha account, cookie, pubblicità o profilazione. Non chiede il nome, l'email o l'età e non vende dati. Quello che salvi resta sul tuo telefono. Per calcolare un percorso, i punti di partenza e di arrivo vengono inviati a servizi di mappe gratuiti, che li usano solo per rispondere.</div>
+
+<h2>Chi gestisce l'app</h2>
+<p>Cinquantino è un progetto indipendente e senza scopo di lucro. Il titolare del trattamento è il gestore del progetto Cinquantino. Per domande o richieste sulla privacy puoi scrivere aprendo una segnalazione sulla <a href="https://github.com/Andreaesperimenti/cinquantino/issues">pagina del progetto</a>.</p>
+
+<h2>Cosa resta solo sul tuo telefono</h2>
+<p>Nella memoria del browser (non sono cookie e non vengono inviati a nessuno) l'app salva: il mezzo scelto, consumi, serbatoio e prezzi modificati, il colore e la foto del mezzo, i parcheggi che salvi, le ultime partenza e destinazione, le preferenze di percorso, i progressi del gioco facoltativo. Salva anche una copia dei file dell'app e dei dati della mappa, per aprirsi più velocemente.</p>
+<p>Puoi cancellare tutto in qualsiasi momento: <b>scheda Sicurezza → Privacy e dati → Cancella tutti i miei dati</b>, oppure dalle impostazioni del browser.</p>
+
+<h2>La tua posizione</h2>
+<p>La posizione GPS si usa solo quando scegli "La mia posizione" come partenza, tocchi il pulsante di posizione o avvii la navigazione, e il permesso lo decidi tu dal telefono. Serve a mostrarti sulla mappa e viene inviata come punto di partenza al servizio che calcola il percorso e a quello che la trasforma in un indirizzo. Non viene registrata né conservata dall'app.</p>
+
+<h2>Servizi esterni usati dall'app</h2>
+<p>Per funzionare, l'app si collega ad alcuni servizi gratuiti basati su OpenStreetMap. Come succede con qualsiasi sito, ognuno vede l'indirizzo IP della connessione e riceve solo i dati necessari alla risposta:</p>
+<table>
+<tr><th>Servizio</th><th>A cosa serve</th><th>Cosa riceve</th></tr>
+<tr><td>OpenFreeMap</td><td>le immagini della mappa</td><td>la zona di mappa visualizzata</td></tr>
+<tr><td>BRouter (brouter.de, Germania)</td><td>calcolo del percorso sicuro per i 50cc</td><td>partenza, arrivo, eventuali tappe</td></tr>
+<tr><td>Valhalla (FOSSGIS, Germania)</td><td>secondo calcolo e controllo di ogni strada</td><td>il percorso da controllare</td></tr>
+<tr><td>Photon (komoot, Germania)</td><td>ricerca di indirizzi e luoghi</td><td>il testo che cerchi o il punto da trasformare in indirizzo</td></tr>
+<tr><td>Overpass (Germania e Austria)</td><td>dati delle strade, solo fuori dall'Italia o come riserva</td><td>la zona della mappa o del percorso</td></tr>
+<tr><td>Contatore anonimo (abacus.jasoncameron.dev)</td><td>statistiche di utilizzo</td><td>solo l'aumento di un totale, vedi sotto</td></tr>
+<tr><td>OpenStreetMap</td><td>solo se tocchi "Segnala a tutti" su un parcheggio</td><td>il testo della segnalazione e il punto: <b>la segnalazione è pubblica</b></td></tr>
+</table>
+<p>I prezzi dei carburanti sono dati pubblici del Ministero delle Imprese e del Made in Italy e vengono scaricati dal sito stesso dell'app, non dal telefono.</p>
+
+<h2>Statistiche anonime</h2>
+<p>Per capire se l'app è utile contiamo solo dei <b>totali</b>: quante volte viene aperta, i minuti di utilizzo, quanti percorsi vengono calcolati o non riescono, in quale regione arriva il percorso e se si usa il telefono o il computer. Non salviamo identificativi, posizioni precise, indirizzi o cronologia e non possiamo sapere chi sei. Il servizio del contatore, come ogni sito, vede l'indirizzo IP della richiesta e potrebbe trovarsi fuori dall'Unione Europea.</p>
+<p>Le statistiche si disattivano con l'interruttore in <b>Sicurezza → Privacy e dati</b>, e non partono mai se il browser chiede di non essere tracciato ("Do Not Track" o "Global Privacy Control"). La base giuridica è il legittimo interesse a migliorare un servizio gratuito, con dati ridotti al minimo.</p>
+
+<h2>Cookie</h2>
+<p>L'app non usa cookie, né propri né di terze parti, né altri strumenti di tracciamento. Per questo non serve un banner per accettarli.</p>
+
+<h2>Età</h2>
+<p>Cinquantino è pensato per chi guida un ciclomotore, quindi dai 14 anni. Non chiede dati personali e non offre profili, chat o acquisti.</p>
+
+<h2>I tuoi diritti</h2>
+<p>Hai il diritto di chiedere accesso, cancellazione e opposizione al trattamento (articoli 15-22 del GDPR). Visto che l'app non conserva dati che ti identificano, il modo più semplice è cancellare i dati dal telefono come spiegato sopra. Puoi anche rivolgerti al <a href="https://www.garanteprivacy.it">Garante per la protezione dei dati personali</a>.</p>
+
+<h2>Avviso importante sui percorsi</h2>
+<p>I percorsi sono un aiuto, non una garanzia: si basano su OpenStreetMap, che può contenere errori o non essere aggiornata. Mentre guidi valgono sempre la segnaletica e il Codice della Strada. Non usare il telefono in mano mentre guidi.</p>
+</main>
+</body>
+</html>

@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#1b2f57">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<!-- everything served from this site: no font or library server sees who opens the app -->
+<style>@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(lib/jakarta-latin.woff2) format('woff2')}</style>
+<link rel="preload" href="lib/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 :root{
   color-scheme:light dark;
@@ -254,7 +254,7 @@ body.hasRoute #f{display:none!important}
 .disc{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.4}
 .disc b{color:var(--ink)}
 .lnk{border:0;background:none;padding:0;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-.discp{margin:0 0 12px;font-size:14px;color:var(--mute)}.discp b{color:var(--ink)}
+.discp{margin:0 0 12px;font-size:14px;color:var(--mute)}.discp b{color:var(--ink)}.discp a,.linkb{color:var(--brand);font:inherit;font-weight:600;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
 #discDlg p{color:var(--ink);font-size:15px;line-height:1.45}
 .go.start{margin:0 0 12px;height:58px;font-size:18px;border-radius:16px;background:var(--ok)}
 .optd{margin-top:10px}.optd summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
@@ -408,6 +408,11 @@ body.explore #tabs,body.explore #locBtn{display:none}
       <div class="sos"><div><small>Emergenza: numero unico</small><b><a href="tel:112">112</a></b><small>Chiama il 112 (numero unico europeo) se ci sono feriti o pericolo.</small></div><button type="button" id="copyPos">Copia la mia posizione</button></div>
       <details open><summary>Prima di partire <span id="ckCount"></span></summary><div class="ckl" id="checklist"></div></details>
       <details><summary>Avviso sui dati delle mappe</summary><p class="discp">Cinquantino calcola i percorsi solo su strade consentite ai 50cc e li controlla su due mappe diverse, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p></details>
+      <details id="privacy"><summary>Privacy e dati</summary>
+        <p class="discp"><b>Niente account, niente cookie, niente pubblicità.</b> Preferenze, foto del mezzo e parcheggi salvati restano solo su questo telefono. Per calcolare un percorso, partenza e arrivo vengono inviati ai servizi di mappe gratuiti (in Europa); il nome non viene mai chiesto.</p>
+        <label class="sw2" for="statsOn"><span><b>Statistiche anonime</b><small>Conta solo i totali (aperture, minuti, percorsi), senza sapere chi sei. Aiuta a migliorare l'app.</small></span><input type="checkbox" id="statsOn"></label>
+        <p class="discp" style="margin-top:12px"><a href="privacy.html">Informativa completa sulla privacy</a> · <button type="button" class="linkb" id="wipe">Cancella tutti i miei dati</button></p>
+      </details>
       <div id="safList"></div>
       <p class="note">Promemoria generali, non sostituiscono il Codice della Strada: in caso di dubbio vale la segnaletica e le regole in vigore.</p>
     </section>
@@ -455,9 +460,9 @@ body.explore #tabs,body.explore #locBtn{display:none}
   <div class="acts"><button class="btn2" id="dlgOk" type="button" style="background:var(--brand);color:#fff;border-color:var(--brand)">Invia segnalazione</button><button class="btn2" id="dlgNo" type="button">Annulla</button></div>
 </div></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+<script src="lib/leaflet.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
 {
@@ -941,7 +946,7 @@ function dominant(c) {
   const l = (ar + ag + ab) / 3 / n; return l > 170 ? '#eef0f3' : l < 70 ? '#23262b' : '#8c9097';
 }
 function loadThree() {
-  return window.THREE ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/three@0.160.0/build/three.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  return window.THREE ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lib/three.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
 }
 const TEXC = {};
 function ctex(key, w, h, draw, rep) {
@@ -1878,12 +1883,21 @@ async function fuelStops(A, B, v, go) {
   return stops;
 }
 let routeRun = 0;
+// the same trip asked again within 15 minutes (back and forth, "Riprova", a second look) is shown at once, without asking the servers again
+const routeCache = new Map();
+const cacheKey = v => [state.from.ll, state.to.ll].map(p => p[0].toFixed(4) + ',' + p[1].toFixed(4)).join('|') + '|' + state.opt + '|' + avoidZtl + '|' + v.range;
 async function route() {
   if (!state.from || !state.to) { toast('Inserisci partenza e destinazione'); return; }
   const run = ++routeRun; routeAbort.abort(); routeAbort = new AbortController();
-  const go = $('#go'); go.disabled = true; go.innerHTML = '<span class="spin"></span>Calcolo in corso…';
+  const go = $('#go');
   // a long trip is never refused: it gets stops at petrol stations, by the range of the vehicle
   const veh0 = veh(); routeVia = [];
+  const ck = cacheKey(veh0), hit = !navOn && routeCache.get(ck);
+  if (hit && Date.now() - hit.t < 15 * 60000) {
+    state.routes = hit.routes.slice(); state.sel = 0; state.stops = hit.stops; state.altProf = hit.altProf; state.altRun = run;
+    drawRoute(true); drawStops(veh0); stat('route', true); return;
+  }
+  go.disabled = true; go.innerHTML = '<span class="spin"></span>Calcolo in corso…';
   try { routeVia = await fuelStops(state.from.ll, state.to.ll, veh0, go); } catch (e) { console.warn('tappe', e); }
   if (routeVia.length) go.innerHTML = `<span class="spin"></span>Calcolo ${routeVia.length + 1} tratti con ${routeVia.length === 1 ? 'una tappa' : routeVia.length + ' tappe'} dal benzinaio…`;
   if (run !== routeRun) return;
@@ -1923,7 +1937,10 @@ async function route() {
       if (dist(sh[sh.length - 1], state.to.ll) > 1500) { backRoute(); throw new Error('far:arrivo'); } }
     state.sel = 0; drawRoute(!navOn);
     state.stops = routeVia; drawStops(veh0);
-    if (trips.prof && !routeVia.length) moreAlts(run, trips.prof);
+    // other routes only on request ("Altri percorsi"): each one costs the free servers as much as the first
+    state.altProf = trips.prof && !routeVia.length && state.routes.length < 2 ? trips.prof : null; state.altRun = run;
+    routeCache.set(ck, { routes: state.routes.slice(), stops: state.stops, altProf: state.altProf, t: Date.now() }); if (routeCache.size > 20) routeCache.delete(routeCache.keys().next().value);
+    drawRoute(false, true);
     if (!navOn) { stat('route', true); const z = Object.keys(ZONE).find(k => { const b = ZONE[k], p = state.to.ll; return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }); stat('r-' + (z || 'IT')); }
     const end = state.routes[0].shape, off = Math.round(dist(end[end.length - 1], state.to.ll));
     if (brMovedTo || off > 120) toast(off > 120 ? `Il punto di arrivo non è su una strada consentita ai 50cc: ti porto alla più vicina, a ${off >= 1000 ? (off / 1000).toFixed(1).replace('.', ',') + ' km' : off + ' m'} dal punto scelto.` : 'L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 7000);
@@ -1971,7 +1988,15 @@ function drawRoute(fit, quiet) {
   $('#sDist').textContent = fmtMin(s.time);
   $('#sTime').textContent = fmtKm(s.length * 1000);
   drawFuel(s.length);
-  $('#alts').innerHTML = state.routes.length > 1 ? state.routes.map((x, i) => `<button type="button" class="alt" data-alt="${i}" aria-pressed="${i === state.sel}"><b>${fmtMin(x.t.summary.time)}</b>${fmtKm(x.t.summary.length * 1000)}${i === 0 ? ' · consigliato' : ''}</button>`).join('') : '';
+  $('#alts').innerHTML = (state.routes.length > 1 ? state.routes.map((x, i) => `<button type="button" class="alt" data-alt="${i}" aria-pressed="${i === state.sel}"><b>${fmtMin(x.t.summary.time)}</b>${fmtKm(x.t.summary.length * 1000)}${i === 0 ? ' · consigliato' : ''}</button>`).join('') : '')
+    + (state.altProf && state.routes.length < 3 ? '<button type="button" class="alt" id="moreAlt"><b>+</b>Altri percorsi</button>' : '');
+  const ma = $('#moreAlt'); if (ma) ma.onclick = async () => {
+    const prof = state.altProf, run = state.altRun; state.altProf = null; ma.disabled = true; ma.innerHTML = '<b>…</b>Cerco';
+    const n = state.routes.length; await moreAlts(run, prof);
+    if (run !== routeRun) return;
+    if (state.routes.length === n) toast('Non ci sono altri percorsi consentiti molto diversi da questo.');
+    drawRoute(false, true); const c = routeCache.get(cacheKey(veh())); if (c) { c.routes = state.routes.slice(); c.altProf = null; }
+  };
   const safe = $('#safe');
   const ok = r.ban.m === 0;
   safe.className = 'safe' + (ok ? '' : ' warn');
@@ -2098,9 +2123,11 @@ fetch('prezzi.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).th
 $('#lFuel').addEventListener('click', () => setTimeout(drawOfficialFuel));
 /* anonymous usage counters for the owner's dashboard: only totals (no id, no cookie, no position, nothing stored on the phone) */
 const STAT_NS = 'cinquantino-a7f3', STAT_ON = !/^(localhost|127\.|\[::1\])/.test(location.hostname);
+// anonymous totals only; never if the browser asks not to be tracked, or if the switch in "Privacy e dati" is off
+const statsAllowed = () => store.get('stats', true) && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
 const dayKey = () => { const d = new Date(); return '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
 function stat(k, daily) {
-  if (!STAT_ON) return;
+  if (!STAT_ON || !statsAllowed()) return;
   for (const key of daily ? [k, k + '-' + dayKey()] : [k]) fetch(`https://abacus.jasoncameron.dev/hit/${STAT_NS}/${key}`, { keepalive: true }).catch(() => {});
 }
 const ZONE = { // the regions with downloaded data: all of Italy (same boxes as tools/zone.py)
@@ -2110,32 +2137,26 @@ const ZONE = { // the regions with downloaded data: all of Italy (same boxes as 
   MA: [42.68, 12.18, 43.97, 13.92], RM: [40.78, 11.44, 42.85, 14.03], AB: [41.68, 13.01, 42.90, 14.79],
   MO: [41.36, 13.94, 42.07, 15.17], NA: [39.98, 13.76, 41.51, 15.81], PU: [39.79, 14.93, 42.23, 18.52],
   BA: [39.89, 15.33, 41.14, 16.87], CL: [37.91, 15.63, 40.15, 17.21], SI: [35.49, 11.92, 38.82, 15.66],
-  SA: [38.85, 8.12, 41.32, 9.84] }, zoneDone = new Set(), zoneBad = new Set(), zoneIds = new Set();
+  SA: [38.85, 8.12, 41.32, 9.84] }, zoneBad = new Set(), zoneIds = new Set();
+// the map data (banned roads to hide, pedestrian areas) comes in small squares: only those on screen are downloaded
+const ZT = 0.2, ztDone = new Set(), pedSeen = new Set(); let ztIndex = null;
+fetch('zone/t/indice.json').then(r => r.ok ? r.json() : null).then(j => { ztIndex = new Set(j ? j.t : []); loadZones(); }).catch(() => { ztIndex = new Set(); });
 function loadZones() {
-  const b = map.getBounds();
-  for (const [k, z] of Object.entries(ZONE)) {
-    const c = map.getCenter();
-    if (zoneDone.has(k) || map.getZoom() < 11 || !(c.lat >= z[0] && c.lat <= z[2] && c.lng >= z[1] && c.lng <= z[3])) continue;
-    zoneGet(k);
+  if (!ztIndex || map.getZoom() < 11) return;
+  const b = map.getBounds().pad(.15);
+  for (let a = Math.floor(b.getSouth() / ZT); a <= Math.floor(b.getNorth() / ZT); a++) for (let o = Math.floor(b.getWest() / ZT); o <= Math.floor(b.getEast() / ZT); o++) {
+    const k = a + '_' + o; if (ztDone.has(k) || !ztIndex.has(k)) continue; ztDone.add(k);
+    fetch(`zone/t/${k}.json`).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+      addBanned(d.b);
+      for (const p of d.p) { const id = (p.n || '') + p.g[0] + p.g.length; if (!pedSeen.has(id)) { pedSeen.add(id); drawPed(p); } }
+    }).catch(() => ztDone.delete(k));
   }
 }
-const zoneP = {}, idsP = {};
+const idsP = {};
 function idsGet(k) { // only the ids of a region's banned roads: a small file, enough for the final check
   if (zoneIds.has(k)) return Promise.resolve(true);
   return idsP[k] || (idsP[k] = fetch(`zone/${k}-ids.json`).then(r => r.ok ? r.json() : Promise.reject()).then(a => { a.forEach(id => banIds.add(id)); zoneIds.add(k); return true; })
-    .catch(() => zoneGet(k).then(ok => ok && zoneIds.has(k))).finally(() => delete idsP[k]));
-}
-function zoneGet(k) { // loads a region file once; resolves true when its data is on the map
-  if (zoneP[k]) return zoneP[k];
-  zoneDone.add(k);
-  return zoneP[k] = fetch(`zone/${k}.json`).then(r => r.ok ? r.json() : null).then(d => {
-      if (!d) { zoneBad.add(k); return false; }
-      if (d.banned.some(x => x.id)) zoneIds.add(k);
-      addBanned(d.banned); d.ped.forEach(drawPed);
-      const have = new Set(parkings.map(p => p.id));
-      for (const p of d.parking) if (!have.has(p.id)) parkings.push({ ...p, mine: false });
-      drawParks(); return true;
-    }).catch(() => { zoneDone.delete(k); delete zoneP[k]; return false; });
+    .catch(() => false).finally(() => delete idsP[k]));
 }
 const inZone = (la, lo) => Object.entries(ZONE).some(([k, z]) => !zoneBad.has(k) && la >= z[0] && la <= z[2] && lo >= z[1] && lo <= z[3]);
 map.on('moveend', () => {
@@ -2200,7 +2221,7 @@ async function overpass(q, ms = 12000) {
   const ask = h => fetch(h, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac.signal })
     .then(r => r.ok ? r.json() : Promise.reject()).then(j => j.elements || Promise.reject());
   const any = ps => new Promise((ok, no) => { let n = ps.length; ps.forEach(p => p.then(ok, () => --n || no())); }); // also on older phones
-  try { return await any(['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'].map(ask)); }
+  try { return await any(['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'].map(ask)); }
   catch { return null; } finally { clearTimeout(t); ac.abort(); }
 }
 /* banned roads along a route outside the built-in area: one small query around the route itself */
@@ -2591,6 +2612,18 @@ fetch('zone/parcheggi.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : 
   for (const [la, lo, n, c, cov, fee, t, id] of d.p) if (!have.has(id)) parkings.push({ id, la, lo, n: n || '', c: c ?? null, cov: !!cov, fee: !!fee, t: t || '', mine: false });
   drawParks();
 }).catch(() => {});
+$('#statsOn').checked = statsAllowed(); $('#statsOn').disabled = !!navigator.globalPrivacyControl || navigator.doNotTrack === '1';
+$('#statsOn').onchange = e => store.set('stats', e.target.checked);
+$('#wipe').onclick = async () => {
+  if (!confirm('Cancellare preferenze, foto, parcheggi salvati e dati della mappa da questo telefono?')) return;
+  try { Object.keys(localStorage).filter(k => /^c50\.|^brProf/.test(k)).forEach(k => localStorage.removeItem(k)); } catch {}
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
+  location.reload();
+};
+// once, on the first visit: what the app does with data, in one line, without blocking anything
+if (!store.get('privSeen', false)) { store.set('privSeen', true); setTimeout(() => toast('Niente cookie, account o pubblicità: solo un contatore anonimo delle visite.', 9000, 'Info', () => location.href = 'privacy.html'), 2500); }
+// the app's own files kept on the phone: next visits are fast and almost free
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 stat('open', true); stat(matchMedia('(pointer:coarse)').matches ? 'mob' : 'desk');
 setInterval(() => { if (!document.hidden) stat('min', true); }, 60000);
 // on opening: "La mia posizione" saved last time is old, so ask the GPS again before calculating
