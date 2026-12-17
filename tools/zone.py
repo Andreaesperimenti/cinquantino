@@ -116,3 +116,11 @@ for k, (s, w, n, e) in ZONE.items():
     json.dump({'zona': k, 'bb': [s, w, n, e], 'data': time.strftime('%Y-%m-%d'), **d}, open(f'zone/{k}.json', 'w'), separators=(',', ':'))
     json.dump(sorted({b['id'] for b in d['banned']}), open(f'zone/{k}-ids.json', 'w'), separators=(',', ':'))
     print(k, len(d['banned']), 'strade vietate,', len(d['ped']), 'pedonali,', len(d['parking']), 'parcheggi')
+
+# every parking of Italy in one small file, loaded at start: the same parking map everywhere, without waiting for a region
+allp = {}
+for d in out.values():
+    for p in d['parking']:
+        allp[p['id']] = [round(p['la'], 5), round(p['lo'], 5), p.get('n', ''), p.get('c'), int(bool(p.get('cov'))), int(bool(p.get('fee'))), p.get('t', ''), p['id']]
+json.dump({'data': time.strftime('%Y-%m-%d'), 'p': list(allp.values())}, open('zone/parcheggi.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+print('parcheggi in Italia:', len(allp))

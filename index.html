@@ -640,11 +640,14 @@ function parkInfo(p) {
   return bits.join(' · ');
 }
 function allParks() { return parkings.concat(mine.map(m => ({ ...m, mine: true }))); }
+const parkDotR = L.canvas({ padding: 0.3 });
 function drawParks() {
   parkLayer.clearLayers();
   const z = map.getZoom(), b = map.getBounds().pad(.3);
   for (const p of allParks()) {
-    if (!p.mine && (z < 13 || !b.contains([p.la, p.lo]))) continue; // pins only where you are looking: lighter and cleaner map
+    if (!p.mine && !b.contains([p.la, p.lo])) continue;
+    // far away (zoom 8-12): a small dot for every parking, same everywhere in Italy; close up: the pin with its card
+    if (!p.mine && z < 13) { if (z >= 8) L.circleMarker([p.la, p.lo], { renderer: parkDotR, radius: z < 10 ? 2.5 : 3.5, weight: 1, color: '#fff', fillColor: '#c88a1a', fillOpacity: 1, interactive: false }).addTo(parkLayer); continue; }
     const mk = L.marker([p.la, p.lo], { icon: pinIcon(p.mine), title: parkTitle(p) });
     mk.bindPopup(() => `<div class="pop"><h3>${esc(parkTitle(p))}</h3><p>${esc(p.t || '')}${p.t ? ' · ' : ''}${esc(parkInfo(p))}</p>
       <div class="acts"><button class="btn2" data-act="to" data-ll="${p.la},${p.lo}" data-name="${esc(parkTitle(p) + (p.t ? ', ' + p.t : ''))}">Portami qui</button>
@@ -1581,7 +1584,8 @@ function brProfile(force) {
   return brProfP = (async () => {
     try {
       const txt = await fetch('cinquantino.brf').then(r => r.text());
-      const j = await fetch(BR + '/profile', { method: 'POST', body: txt }).then(r => r.json());
+      const j = await fetch(BR + '/profile', { method: 'POST', body: txt, signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then(r => r.json())
+        .catch(() => { const e = new Error('servizio percorsi occupato'); e.busy = true; throw e; }); // server down or overloaded
       if (!j.profileid || j.error) throw new Error(j.error || 'profilo');
       localStorage.setItem('brProf2', JSON.stringify({ id: j.profileid, t: Date.now() })); return brProf = j.profileid;
     } finally { brProfP = null; }
@@ -1639,8 +1643,11 @@ async function brRoute(idx, prof) {
 async function brTry(idx, prof, a, b) {
   if (!routeVia.length) return brLeg(idx, prof, a, b);
   const pts = [a, ...routeVia.map(x => x.ll), b];
-  const legs = await Promise.all(pts.slice(1).map((p, i) => brLeg(0, prof, pts[i], p)));
+  // at most 3 stretches at the same time: the free server refuses ("retry later") too many requests together
+  const legs = new Array(pts.length - 1); let next = 0;
+  await Promise.all([0, 1, 2].map(async () => { while (next < legs.length) { const i = next++; legs[i] = await brLeg(0, prof, pts[i], pts[i + 1]); } }));
   const sh = legs.flatMap((l, i) => i ? l.slice(1) : l); sh.time = legs.reduce((t, l) => t + l.time, 0);
+  if (legs.every(l => l.tags)) sh.tags = legs.flatMap((l, i) => i ? l.tags.slice(1) : l.tags);
   return sh;
 }
 async function brLeg(idx, prof, a, b) {
@@ -1652,7 +1659,8 @@ async function brLeg(idx, prof, a, b) {
   if (nz.length) u += '&nogos=' + nz.join('|');
   let r, t;
   for (let k = 0; ; k++) {
-    r = await fetch(u, { signal: tmo(routeVia.length ? 60000 : 30000) }); t = await r.text();
+    try { r = await fetch(u, { signal: tmo(routeVia.length ? 60000 : 30000) }); t = await r.text(); }
+    catch (e) { if (routeAbort.signal.aborted) throw e; const b = new Error('servizio percorsi occupato'); b.busy = true; throw b; } // no answer or too slow: the server is down, not the road
     const busy = r.status === 429 || r.status >= 500 || /watchdog|busy|overload|retry later/i.test(t);
     if (!busy && (r.ok || r.status < 500)) break;
     if (k === 3) { const e = new Error('servizio percorsi occupato'); e.busy = true; throw e; } // a free shared server: it is busy, not a missing road
@@ -1661,7 +1669,33 @@ async function brLeg(idx, prof, a, b) {
   if (!r.ok) throw new Error(t.slice(0, 120) || 'brouter ' + r.status);
   let j; try { j = JSON.parse(t); } catch { const e = new Error('servizio percorsi occupato'); e.busy = true; throw e; }
   const ft = j.features[0], sh = ft.geometry.coordinates.map(c => [c[1], c[0]]);
-  sh.time = +ft.properties['total-time'] || 0; return sh;
+  sh.time = +ft.properties['total-time'] || 0;
+  // the OSM tags of every stretch, as BRouter read them: a second, independent check of the same roads (tagsBanned)
+  const m = ft.properties.messages; if (m && m.length > 1) {
+    const ti = m[0].indexOf('WayTags'), key = p => Math.round(p[1] * 1e6) + ',' + Math.round(p[0] * 1e6); sh.tags = new Array(sh.length);
+    let k = 0; for (const row of m.slice(1)) { const at = row[0] + ',' + row[1]; let j = k; while (j < sh.length - 1 && key(sh[j]) !== at) j++; if (key(sh[j]) !== at) continue; for (let i = k; i <= j; i++) sh.tags[i] = row[ti] || ''; k = j + 1; }
+    for (let i = k; i < sh.length; i++) sh.tags[i] = sh.tags[k - 1] ?? '';
+  }
+  return sh;
+}
+// the same rules as the BRouter profile, written again here: a road BRouter took must pass them too
+function tagsBanned(t) {
+  if (t == null) return true;
+  const o = {}; for (const kv of t.split(' ')) { const i = kv.indexOf('='); if (i > 0) o[kv.slice(0, i)] = kv.slice(i + 1); }
+  const is = (k, re) => o[k] != null && re.test(o[k]), mopedOk = is('moped', /^(yes|designated)$/);
+  if (is('highway', /^(motorway|trunk)(_link)?$/) || o.motorroad === 'yes' || is('moped', /^(no|use_sidepath)$/) || o.mofa === 'no') return true;
+  if (['maxspeed', 'maxspeed:forward', 'maxspeed:backward'].some(k => is(k, /^(100|110|120|130)$/))) return true;
+  if (!mopedOk && (is('highway', /^(footway|pedestrian|steps|path|cycleway|bridleway|corridor)$/) || is('motorcycle', /^(no|private|agricultural|permit)$/)
+    || is('motor_vehicle', /^(no|private|agricultural|emergency|permit|psv|hov)$/) || is('vehicle', /^(no|private|agricultural|psv|permit|military|emergency|hov)$/)
+    || is('access', /^(no|private|agricultural|psv|hov|permit)$/))) return true;
+  return false;
+}
+// a road the check flags at p, on a BRouter route: forgiven only if right there (40 m) BRouter drove on a road whose own tags are allowed.
+// It happens when the map matching jumps onto a superstrada running next to the road actually taken.
+function legalAt(sh, p) {
+  if (!sh.tags || !p) return false;
+  let best = -1, bd = 40; for (let i = 0; i < sh.length; i++) { const d = dist(sh[i], p); if (d < bd) { bd = d; best = i; } }
+  return best >= 0 && !tagsBanned(sh.tags[best]) && !tagsBanned(sh.tags[Math.min(best + 1, sh.length - 1)]);
 }
 const pathLen = sh => sh.reduce((a, p, i) => i ? a + dist(sh[i - 1], p) : 0, 0);
 function encode6(pts) {
@@ -1709,25 +1743,26 @@ async function narrate1(shape, skip) {
 const BAD_CLASS = ['motorway', 'trunk'];
 const BAD_USE = ['emergency_access', 'cycleway', 'mountain_bike', 'sidewalk', 'footway', 'steps', 'path', 'pedestrian', 'bridleway', 'elevator', 'escalator', 'platform', 'rest_area', 'service_area', 'construction', 'rail', 'bus'];
 const pieces = (sh, km = 120) => { const out = []; let cur = [sh[0]], acc = 0; for (let i = 1; i < sh.length; i++) { acc += dist(sh[i - 1], sh[i]); cur.push(sh[i]); if (acc > km * 1000 && i < sh.length - 1) { out.push(cur); cur = [sh[i]]; acc = 0; } } out.push(cur); return out; };
-async function verifyPath(shape) {
+async function verifyPath(shape, soft) {
   const ps = pieces(shape);
   if (ps.length > 1) { // long path: each piece is checked; the ids of all of them together
-    const rs = await Promise.all(ps.map(p => verifyPath(p)));
+    const rs = await Promise.all(ps.map(p => verifyPath(p, soft)));
     if (rs.some(r => !r)) return false;
-    const ids = rs.flat(); ids.skip = new Set(); ids.pt = new Map(rs.flatMap(r => [...r.pt])); let off = 0;
+    const ids = rs.flat(); ids.skip = new Set(); ids.pt = new Map(rs.flatMap(r => [...r.pt])); ids.bad = rs.flatMap(r => r.bad || []); let off = 0;
     rs.forEach((r, i) => { r.skip.forEach(x => ids.skip.add(x + off)); off += ps[i].length - 1; });
     return ids;
   }
-  for (let t = 0; ; t++) { try { return await verifyOnce(shape); } catch (e) { if (t >= 2) throw e; await new Promise(r => setTimeout(r, 1200)); } }
+  for (let t = 0; ; t++) { try { return await verifyOnce(shape, soft); } catch (e) { if (t >= 2) throw e; await new Promise(r => setTimeout(r, 1200)); } }
 }
-async function verifyOnce(shape) {
+async function verifyOnce(shape, soft) {
   const body = { shape: shape.map(p => ({ lat: p[0], lon: p[1] })), costing: 'auto', shape_match: 'map_snap',
     filters: { attributes: ['edge.road_class', 'edge.use', 'edge.length', 'edge.names', 'edge.way_id', 'edge.begin_shape_index', 'edge.end_shape_index', 'shape', 'matched.type'], action: 'include' } };
   const j = await vh('trace_attributes', body);
   const e = j.edges; if (!e || !e.length) throw new Error('verifica non disponibile: ' + (j.error || ''));
   const bad = e.filter((x, i) => (BAD_CLASS.includes(x.road_class) || BAD_USE.includes(x.use)) && !((i === 0 || i === e.length - 1) && x.length < 0.06));
-  if (bad.length) { console.warn('scartato', bad); return false; }
+  if (bad.length && !soft) { console.warn('scartato', bad); return false; }
   const ids = e.map(x => x.way_id), msh = j.shape ? decode(j.shape) : [];
+  ids.bad = bad.map(x => ({ ...x, pt: msh[Math.round(((x.begin_shape_index || 0) + (x.end_shape_index || 0)) / 2)] }));
   ids.pt = new Map(e.map(x => [x.way_id, msh[Math.round(((x.begin_shape_index || 0) + (x.end_shape_index || 0)) / 2)]]).filter(x => x[1])); // where each road is
   ids.skip = new Set((j.matched_points || []).map((m, i) => m.type === 'unmatched' ? i : -1).filter(i => i >= 0));
   return ids;
@@ -1737,11 +1772,14 @@ const bannedOn = ids => ids.filter(id => banIds.has(id));
 // all the checks of one path at the same time: second map (road types), directions on the whole path, banned-road data
 async function checkPath(sh) {
   const banP = banAlong([sh]).catch(() => false);
-  const ids = await verifyPath(sh).catch(e => { if (e.busy) throw e; return false; }); // a busy server is not a bad road
+  const ids = await verifyPath(sh, !!sh.tags).catch(e => { if (e.busy) throw e; return false; }); // a busy server is not a bad road
   if (!ids) return null;
+  // BRouter routes: every stretch must pass our rules on BRouter's own tags; a flag of the second check is forgiven only where those tags prove a legal road
+  if (sh.tags && sh.tags.some(tagsBanned)) { console.warn('scartato: tag vietati', sh.tags.filter(tagsBanned).slice(0, 3)); return null; }
+  const bad = (ids.bad || []).filter(x => !legalAt(sh, x.pt)); if (bad.length) { console.warn('scartato', bad); return null; }
   const [t, ban] = await Promise.all([narrate(sh, ids.skip), banP]);
-  const hit = bannedOn(ids); if (hit.length) { console.warn('strade vietate', hit); return null; }
-  t.ids = ids; return { t, ban };
+  const all = bannedOn(ids), hit = all.filter(id => !legalAt(sh, ids.pt.get(id))); if (hit.length) { console.warn('strade vietate', hit); return null; }
+  t.ids = all.length ? Object.assign(ids.filter(id => !all.includes(id)), { pt: ids.pt, skip: ids.skip }) : ids; // forgiven: BRouter's own tags prove a legal road there return { t, ban };
 }
 async function safeTrips(go) {
   if (!routeVia.length) go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
@@ -1751,6 +1789,8 @@ async function safeTrips(go) {
   try { prof = await brProfile(); } catch (e) { clearTimeout(slow); throw e; }
   try { first = await brRoute(0, prof); } catch (e) { if (e.busy || /island|not mapped|position|no track|no route/i.test(e.message)) throw e; prof = await brProfile(true); first = await brRoute(0, prof); } // only an expired profile is sent again
   clearTimeout(slow);
+  // a point in the sea or kilometres from any road: say so at once, without checking a route that does not arrive
+  if (dist(first[0], state.from.ll) > 1500 || dist(first[first.length - 1], state.to.ll) > 1500) { const e = new Error(dist(first[0], state.from.ll) > 1500 ? 'far:partenza' : 'far:arrivo'); e.far = true; throw e; }
   go.innerHTML = routeVia.length ? '<span class="spin"></span>Verifico ogni strada del viaggio (circa un minuto)…' : '<span class="spin"></span>Verifico ogni strada…';
   let c = await checkPath(first);
   for (const idx of [1, 2]) { if (c) break; try { c = await checkPath(await brRoute(idx, prof)); } catch {} }
@@ -1807,7 +1847,7 @@ async function fuelStops(A, B, v, go) {
   go.innerHTML = '<span class="spin"></span>Percorso lungo: cerco i benzinai…';
   let sh = null;
   try { const j = await vh('route', { locations: [A, B].map(p => ({ lat: p[0], lon: p[1] })), costing: dist(A, B) < 140000 ? 'motor_scooter' : 'motorcycle',
-      costing_options: { motorcycle: { use_highways: 0, use_tolls: 0, use_trails: 0 } } }, 20000); sh = j.trip && decode(j.trip.legs[0].shape); } catch {}
+      costing_options: { motorcycle: { use_highways: 0, use_tolls: 0, use_trails: 0, use_ferry: 0 } } }, 20000); /* by road; a ferry only where it is the only way (Stretto di Messina) */ sh = j.trip && decode(j.trip.legs[0].shape); } catch {}
   if (!sh || sh.length < 2) { sh = []; for (let i = 0; i <= 200; i++) sh.push([A[0] + (B[0] - A[0]) * i / 200, A[1] + (B[1] - A[1]) * i / 200]); } // at worst, the straight line
   const cum = [0]; for (let i = 1; i < sh.length; i++) cum.push(cum[i - 1] + dist(sh[i - 1], sh[i]) / 1000);
   const total = cum[cum.length - 1];
@@ -1855,16 +1895,17 @@ async function route() {
   try {
     let trips, checked = true;
     // 1) BRouter with our own 50cc profile, where banned roads are never even considered.
-    // 2) If it is slow (it is a free shared server) or fails, Valhalla's moped profile runs too: the first route that
+    // 2) If it is slow (it is a free shared server: after 2.5 s) or fails, Valhalla's moped profile runs too: the first route that
     //    passes ALL the checks wins. Valhalla's routes must also pass the banned-road list, by exact id, or they are refused.
-    const brP = safeTrips(go).then(t => ({ t }), e => ({ e }));
+    const brP = safeTrips(go).then(t => ({ t }), e => (console.warn('BRouter:', e.message), { e }));
     // beyond 150 km the second service cannot help (it stops at 200 km): only the safe one, with all the time it needs
     const longTrip = routeVia.length > 0 || dist(state.from.ll, state.to.ll) > 150000;
-    let res = await (longTrip ? brP : Promise.race([brP, new Promise(r => setTimeout(() => r(null), 7000))]));
-    if (!longTrip && (!res || res.e)) {
+    let res = await (longTrip ? brP : Promise.race([brP, new Promise(r => setTimeout(() => r(null), 2500))]));
+    if (!longTrip && (!res || (res.e && !res.e.far))) {
       if (res && res.e) console.warn('BRouter', res.e);
-      const vaP = valhallaTrips(body, go).then(t => ({ t }), e => (console.warn('Valhalla', e.message), { e }));
-      res = await new Promise(done => { let left = 2, err = null; for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (!err || (x.e.busy && !err.e.busy) || (x.e.final && !err.e.busy)) err = x; if (--left === 0) done(err); else setTimeout(() => done(err), 15000); }); });
+      const vaP = valhallaTrips(body, go).then(t => ({ t }), e => (console.warn('Valhalla', e.message), { e, va: true }));
+      const slowErr = () => { const e = new Error('servizi lenti'); e.busy = true; return { e }; }; // only the safe engine can say that no legal road exists
+      res = await new Promise(done => { let left = 2, err = null; setTimeout(() => { const e = new Error('servizi lenti'); e.busy = true; done(err && !err.va && !err.e.final ? err : { e }); }, 30000); /* never more than half a minute of waiting */ for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (x.e.far) return done(x); if (!err || (x.e.busy && !err.e.busy) || (x.e.final && !err.e.busy)) err = x; if (--left === 0) done(err); else setTimeout(() => done(err.va ? slowErr() : err), 15000); }); });
     }
     if (!res.t) throw res.e;
     trips = res.t;
@@ -2544,6 +2585,12 @@ $('#copyPos').onclick = async () => {
 showVeh();
 initV3();
 drawParks();
+// every parking of Italy in one small file (about 100 KB): the same parking map in every region, from the start
+fetch('zone/parcheggi.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d) return; const have = new Set(parkings.map(p => p.id));
+  for (const [la, lo, n, c, cov, fee, t, id] of d.p) if (!have.has(id)) parkings.push({ id, la, lo, n: n || '', c: c ?? null, cov: !!cov, fee: !!fee, t: t || '', mine: false });
+  drawParks();
+}).catch(() => {});
 stat('open', true); stat(matchMedia('(pointer:coarse)').matches ? 'mob' : 'desk');
 setInterval(() => { if (!document.hidden) stat('min', true); }, 60000);
 // on opening: "La mia posizione" saved last time is old, so ask the GPS again before calculating
