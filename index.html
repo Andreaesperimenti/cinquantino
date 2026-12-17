@@ -1847,6 +1847,8 @@ async function valhallaTrips(body, go) {
 /* ---------- long trips: stops at petrol stations, by the range of the vehicle ---------- */
 let routeVia = []; // the stops of the route being calculated
 const stopLayer = L.layerGroup().addTo(map);
+// the brand of a station; its registered name is often the operator's own name (a person), so it is shown only if it looks like a business name
+const stName = d => d.br && d.br !== 'Pompe Bianche' ? d.br : d.n && /^[^.@]*[A-Za-zÀ-ú]{3}/.test(d.n) && !/^[a-z]+\.[a-z]+$/i.test(d.n) && /\b(SNC|SAS|SRL|SPA|S\.R\.L|S\.N\.C|STAZIONE|SERVIZIO|DISTRIBUTORE|CARBURANTI|PETROL|GAS|ENERGY|OIL|AREA)\b/i.test(d.n) ? d.n : 'Distributore indipendente';
 async function fuelStops(A, B, v, go) {
   const leg = Math.max(25, v.range * 0.75); // a quarter of the tank always left as a reserve
   if (v.el || dist(A, B) * 1.2 < leg) return [];
@@ -1869,7 +1871,7 @@ async function fuelStops(A, B, v, go) {
     if (d.au || /autostrad|\bA\d{1,2}\b|raccordo|tangenziale/i.test(d.a || '') || (v.f === 'diesel' ? !(d.gs || d.gv) : !(d.bs || d.bv))) continue; // never a motorway station
     const p = [d.la, d.lo], [a, o] = key(p).split(':').map(Number); let best = null;
     for (let x = a - 1; x <= a + 1; x++) for (let y = o - 1; y <= o + 1; y++) for (const i of cell.get(x + ':' + y) || []) { const m = dist(p, sh[i]); if (m < 1500 && (!best || m < best.off)) best = { off: m, at: cum[i] }; }
-    if (best) cand.push({ ...best, ll: p, n: d.n, c: d.c, pr: v.f === 'diesel' ? d.gs || d.gv : d.bs || d.bv });
+    if (best) cand.push({ ...best, ll: p, n: stName(d), c: d.c, pr: v.f === 'diesel' ? d.gs || d.gv : d.bs || d.bv });
   }
   // greedy: from the start, the furthest station still well inside the range; then again from there
   const stops = []; let pos = 0;
@@ -2108,7 +2110,7 @@ function drawOfficialFuel() {
     const all = ds.map(d => d[k + 's'] ?? d[k + 'v']).filter(Boolean).sort((a, b) => a - b), cheap = all[Math.floor(all.length * .2)] ?? 0;
     for (const d of ds) {
       if (!b.contains([d.la, d.lo])) continue;
-      const pr = d[k + 's'] ?? d[k + 'v'], title = d.br && d.br !== 'Pompe Bianche' ? d.br : (d.n || 'Distributore');
+      const pr = d[k + 's'] ?? d[k + 'v'], title = stName(d);
       const icon = pr ? L.divIcon({ className: '', html: `<div class="ppin ${pr <= cheap ? 'low' : ''}">${euro(pr).slice(0, 4)}</div>`, iconSize: [0, 0] }) : fuelIcon;
       L.marker([d.la, d.lo], { icon, title }).bindPopup(() => `<div class="pop"><h3>${esc(title)}</h3><p>${esc(d.a)}, ${esc(d.c)}</p>
         <p>Benzina self <b>${euro(d.bs)}</b> · servito ${euro(d.bv)}<br>Gasolio self <b>${euro(d.gs)}</b> · servito ${euro(d.gv)}</p>
