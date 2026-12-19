@@ -30,13 +30,16 @@ jobs:
             w/moped w/mofa w/motorcycle w/motor_vehicle w/vehicle w/access \
             w/maxspeed=100,110,120,130 w/maxspeed:forward=100,110,120,130 w/maxspeed:backward=100,110,120,130 \
             nw/amenity=motorcycle_parking,parking,parking_space \
+            n/place=city,town,village \
             -o filtrato.osm.pbf
           rm italy.osm.pbf
       - name: Prepara le zone
         run: python3 tools/zone.py filtrato.osm.pbf
+      - name: Prepara i centri dei paesi
+        run: python3 tools/comuni.py filtrato.osm.pbf
       - name: Pubblica se cambiati
         run: |
-          git add -A zone
+          git add -A zone comuni.json
           if git diff --cached --quiet; then echo "Nessuna novità"; exit 0; fi
           git config user.name "cinquantino-bot"
           git config user.email "cinquantino-bot@users.noreply.github.com"
