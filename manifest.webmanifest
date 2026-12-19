@@ -1,0 +1,17 @@
+{
+  "name": "Cinquantino – Mappa 50cc",
+  "short_name": "Cinquantino",
+  "description": "Percorsi per ciclomotori 50cc e microcar in tutta Italia.",
+  "lang": "it",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf6ec",
+  "theme_color": "#1b2f57",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

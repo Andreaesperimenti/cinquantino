@@ -35,6 +35,6 @@ self.addEventListener('fetch', e => {
   if (/statistiche/.test(p)) return;
   if (req.mode === 'navigate' || /\/(index\.html)?$/.test(p)) return e.respondWith(fresh(req, V, 4000));
   if (/\/zone\/t\/\d+_\d+\.json$|\/zone\/[A-Z]{2}-ids\.json$/.test(p)) return e.respondWith(saved(req, ZONE, 400)); // weekly data: at most 400 squares kept
-  if (/\/lib\/|\/data\.js$|\/icon\.svg$/.test(p)) return e.respondWith(saved(req, V));
+  if (/\/lib\/|\/comuni\.json$|\/data\.js$|\/icon[\w-]*\.(svg|png)$/.test(p)) return e.respondWith(saved(req, V));
   e.respondWith(fresh(req, V, 6000)); // prices, parkings, route profile, the index of the squares: always the newest when possible
 });

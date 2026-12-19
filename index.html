@@ -7,7 +7,12 @@
 <meta name="description" content="Navigatore per ciclomotori 50cc e microcar in tutta Italia: percorsi senza autostrade e superstrade, guida vocale, parcheggi moto, distributori con prezzi ufficiali, consumi, sicurezza e modalità Esplora.">
 <meta name="theme-color" content="#1b2f57">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cinquantino">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- everything served from this site: no font or library server sees who opens the app -->
 <style>@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(lib/jakarta-latin.woff2) format('woff2')}</style>
 <link rel="preload" href="lib/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -311,7 +316,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
   #body{padding-top:24px}
   #tabs{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 var(--line);background:var(--bg);height:calc(64px + env(safe-area-inset-bottom))}
   #locBtn{right:14px;bottom:calc(var(--sheet,300px) + 14px);transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
-  #toast{bottom:calc(var(--sheet,300px) + 84px);max-width:calc(100% - 24px)}
+  #toast{bottom:calc(var(--sheet,300px) + 84px);width:max-content;max-width:calc(100% - 24px)}
   #toast button{white-space:nowrap;flex:none}
   body.navigating #toast{bottom:110px}
   #tools .lyr{display:none}
@@ -323,7 +328,8 @@ body.explore #tabs,body.explore #locBtn{display:none}
   #head{padding-top:20px}
   #tools{top:12px;right:12px}
   .leaflet-top.leaflet-right{top:270px}
-  .leaflet-bottom.leaflet-right{display:none}
+  .leaflet-bottom.leaflet-right{right:auto;left:0;bottom:calc(var(--sheet,300px) + 2px)} /* the map credits must stay visible (ODbL licence) */
+  .leaflet-control-attribution{font-size:10px;padding:1px 6px;border-radius:0 8px 0 0}
   #nav{top:12px}
 }
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -407,7 +413,8 @@ body.explore #tabs,body.explore #locBtn{display:none}
       <h2>Sicurezza <span>consigli e promemoria</span></h2>
       <div class="sos"><div><small>Emergenza: numero unico</small><b><a href="tel:112">112</a></b><small>Chiama il 112 (numero unico europeo) se ci sono feriti o pericolo.</small></div><button type="button" id="copyPos">Copia la mia posizione</button></div>
       <details open><summary>Prima di partire <span id="ckCount"></span></summary><div class="ckl" id="checklist"></div></details>
-      <details><summary>Avviso sui dati delle mappe</summary><p class="discp">Cinquantino calcola i percorsi solo su strade consentite ai 50cc e li controlla su due mappe diverse, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p></details>
+      <details><summary>Avviso sui dati delle mappe</summary><p class="discp">Cinquantino calcola i percorsi solo su strade che la mappa indica consentite ai 50cc e li controlla con due sistemi diversi, ma nessuna mappa è perfetta: <b>può esserci una piccola percentuale di errore</b> (divieti, lavori o cartelli nuovi non ancora segnati, dati incompleti). <b>I cartelli stradali valgono sempre più dell’app:</b> guardali e rispettali. Chi guida resta responsabile della propria guida; l’app è solo un aiuto e non sostituisce il Codice della Strada.</p></details>
+      <details id="homeHow"><summary>Aggiungi l’app alla schermata Home</summary><p class="discp"><b>iPhone (Safari):</b> tocca il pulsante Condividi (il quadrato con la freccia in su), poi <b>Aggiungi alla schermata Home</b> e <b>Aggiungi</b>.<br><b>Android (Chrome):</b> tocca i tre puntini, poi <b>Aggiungi a schermata Home</b>.<br>Si apre a schermo intero, come un’app. Non si scarica nulla da uno store. Su iPhone l’icona parte da zero: mezzo e parcheggi salvati in Safari vanno inseriti di nuovo.</p></details>
       <details id="privacy"><summary>Privacy e dati</summary>
         <p class="discp"><b>Niente account, niente cookie, niente pubblicità.</b> Preferenze, foto del mezzo e parcheggi salvati restano solo su questo telefono. Per calcolare un percorso, partenza e arrivo vengono inviati ai servizi di mappe gratuiti (in Europa); il nome non viene mai chiesto.</p>
         <label class="sw2" for="statsOn"><span><b>Statistiche anonime</b><small>Conta solo i totali (aperture, minuti, percorsi), senza sapere chi sei. Aiuta a migliorare l'app.</small></span><input type="checkbox" id="statsOn"></label>
@@ -417,7 +424,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
       <p class="note">Promemoria generali, non sostituiscono il Codice della Strada: in caso di dubbio vale la segnaletica e le regole in vigore.</p>
     </section>
 
-    <p class="note" data-tab="safe">I percorsi sono calcolati con BRouter (profilo 50cc che esclude autostrade, superstrade, strade riservate ai veicoli a motore e strade vietate ai ciclomotori) e verificati con Valhalla e con i dati delle strade vietate. Le ZTL indicate sono solo alcune (Forlì, Cesena, Napoli) e indicative. Controlla sempre la segnaletica sul posto. L’app conta in forma anonima solo i totali di utilizzo (aperture, minuti, percorsi): nessun dato personale, nessun cookie, nessuna posizione. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap, percorsi BRouter e Valhalla, ricerca Photon.</p>
+    <p class="note" data-tab="safe">I percorsi sono calcolati con BRouter (profilo 50cc che esclude autostrade, superstrade, strade riservate ai veicoli a motore e strade vietate ai ciclomotori) e verificati con Valhalla e con i dati delle strade vietate. Le ZTL indicate sono solo alcune (Forlì, Cesena, Napoli) e indicative. Controlla sempre la segnaletica sul posto. L’app conta in forma anonima solo i totali di utilizzo (aperture, minuti, percorsi): nessun dato personale, nessun cookie, nessuna posizione. Mappe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licenza ODbL), OpenMapTiles, OpenFreeMap, percorsi BRouter e Valhalla, ricerca Photon.</p>
   </div>
 </aside>
 
@@ -450,7 +457,7 @@ body.explore #tabs,body.explore #locBtn{display:none}
 <div id="toast" role="status"><span id="toastT"></span><button type="button" id="toastB" hidden></button></div>
 <div class="dlg" id="discDlg" role="dialog" aria-modal="true" aria-labelledby="discT"><div>
   <h3 id="discT">Un’ultima cosa</h3>
-  <p>I percorsi usano solo strade consentite ai 50cc e sono controllati su due mappe, ma le mappe possono avere qualche piccolo errore. <b>I cartelli stradali valgono sempre più dell’app.</b></p>
+  <p>I percorsi usano solo strade che la mappa indica consentite ai 50cc, ma la mappa può contenere errori o non essere aggiornata. <b>I cartelli stradali e il Codice della Strada valgono sempre più dell’app.</b> Se un cartello vieta il passaggio ai ciclomotori, non entrare. Chi guida resta responsabile della propria guida.</p>
   <div class="acts"><button class="go" type="button" id="discOk">Ho capito</button></div>
 </div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
@@ -523,20 +530,6 @@ function segDist(p, a, b) {
   const t = l ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0;
   return [Math.hypot(ax + t * dx, ay + t * dy), Math.atan2(dy, dx)];
 }
-/* points of the route that ride on a banned road: used to exclude those roads and ask for a new route */
-function banPoints(shape) {
-  const out = []; let acc = 0;
-  for (let i = 1; i < shape.length; i++) {
-    const a = shape[i - 1], b = shape[i], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const cand = grid.get(Math.floor(mid[0] / G) + ':' + Math.floor(mid[1] / G)) || [];
-    const ang = Math.atan2((b[0] - a[0]), (b[1] - a[1]) * Math.cos(mid[0] * rad));
-    const hit = cand.some(([p, q]) => { const [d, sa] = segDist(mid, p, q); let da = Math.abs(((ang - sa) % Math.PI + Math.PI) % Math.PI); da = Math.min(da, Math.PI - da); return d < 8 && da < 0.3; });
-    if (!hit) { acc = 1e9; continue; }
-    acc += dist(a, b); if (acc >= 80) { out.push(mid); acc = 0; }
-  }
-  return out;
-}
-const square = (p, m = 9) => { const dy = m / 111320, dx = m / (111320 * Math.cos(p[0] * rad)); return [[p[1] - dx, p[0] - dy], [p[1] + dx, p[0] - dy], [p[1] + dx, p[0] + dy], [p[1] - dx, p[0] + dy], [p[1] - dx, p[0] - dy]]; };
 /* metres of the route running along (parallel & within 10 m of) a banned road */
 function bannedLength(shape) {
   // continuous stretches > 40 m count: shorter touches are only crossings and bridges over/under the road
@@ -571,7 +564,7 @@ function setTiles() {
   if (tiles) map.removeLayer(tiles);
   tilesDark = isDark() || exploreOn;
   tiles = L.maplibreGL({ style: `https://tiles.openfreemap.org/styles/${tilesDark ? 'dark' : 'liberty'}`,
-    attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> · Dati © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
   const gl = tiles.getMaplibreMap(); gl.on('styledata', () => hideBannedRoads(gl));
 }
 /* the base map does not show roads closed to 50cc: motorways with their ramps, and expressways (motorroad) */
@@ -692,9 +685,11 @@ async function refreshParks() {
 
 /* ---------- search ---------- */
 const state = { from: store.get('from', null), to: store.get('to', null), opt: store.get('opt', 'fast'), routes: [], sel: 0 };
+// Sardinian places carry two names ("Casteddu/Cagliari"): the Italian one is the last
+const itName = (x, p) => x && /Sard/.test(p.state || '') ? x.split('/').pop().trim() : x;
 function label(f) {
-  const p = f.properties, line1 = p.name || [p.street, p.housenumber].filter(Boolean).join(' ') || p.city;
-  const line2 = [p.name && p.street ? [p.street, p.housenumber].filter(Boolean).join(' ') : '', p.city || p.county].filter(Boolean).join(', ');
+  const q = f.properties, p = { ...q, city: itName(q.city, q), county: itName(q.county, q), state: itName(q.state, q), name: /^(city|district|locality)$/.test(q.type) ? itName(q.name, q) : q.name }, line1 = p.name || [p.street, p.housenumber].filter(Boolean).join(' ') || p.city;
+  const line2 = [p.name && p.street ? [p.street, p.housenumber].filter(Boolean).join(' ') : '', p.city, p.county !== p.city ? p.county : '', !p.city ? p.state : ''].filter((x, i, l) => x && l.indexOf(x) === i).join(', ');
   return [line1, line2];
 }
 let favs = store.get('favs', []), recent = store.get('recent', []);
@@ -708,7 +703,24 @@ const clockSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" st
 function drawFavs() {
   $('#favs').innerHTML = favs.map((f, i) => `<span class="fav"><button type="button" data-fav="${i}" title="Vai a ${esc(f.label)}">${starSvg}${esc(f.label)}</button><button type="button" data-unfav="${i}" aria-label="Rimuovi ${esc(f.label)} dai preferiti">×</button></span>`).join('');
 }
+// Italy only, and only real places: without "layer" the name of a chief town could give the middle of its PROVINCE (a point in the mountains)
+const SEARCH_IT = '&bbox=6.6,35.4,18.6,47.1' + ['house', 'street', 'locality', 'district', 'city', 'other'].map(l => '&layer=' + l).join('');
+// the town with exactly the name typed comes before shops, stations and hamlets called the same
+const plain = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/^citta di /, '').trim();
+const isTown = (f, q) => f.properties.type === 'city' && (f.properties.name || '').split(/\/| - /).concat(f.properties.name || '').some(n => plain(n) === plain(q.split(',')[0])) ? 1 : 0;
+// the real centre of every Italian town (comuni.json): the search service often gives the middle of the municipal land, a wood in the mountains
+let TOWNS = null, townsP = null;
+const loadTowns = () => townsP || (townsP = fetch('comuni.json').then(r => r.ok ? r.json() : Promise.reject()).then(l => {
+  TOWNS = new Map(); for (const [n, la, lo, k] of l) for (const x of new Set([n, ...n.split(/\/| - /)].map(plain))) { if (!TOWNS.has(x)) TOWNS.set(x, []); TOWNS.get(x).push([la, lo, k, n]); }
+}).catch(() => { townsP = null; }));
+function townCentre(f, ll) {
+  if (!TOWNS || !/^(city|district|locality)$/.test(f.properties.type)) return ll;
+  const n = f.properties.name || ''; let best = null, bs = 1e9;
+  for (const x of new Set([n, ...n.split(/\/| - /)].map(plain))) for (const [la, lo, k] of TOWNS.get(x) || []) { const d = dist([la, lo], ll), sc = d + k * 4000; if (d < 15000 && sc < bs) { bs = sc; best = [la, lo]; } }
+  return best || ll;
+}
 function setupSearch(input, box, key) {
+  input.addEventListener('focus', loadTowns, { once: true });
   let t, items = [], hi = -1, ctl;
   const close = () => { box.classList.remove('on'); hi = -1; };
   input.addEventListener('focus', () => {
@@ -727,16 +739,24 @@ function setupSearch(input, box, key) {
       ctl?.abort(); ctl = new AbortController();
       try {
         const c = map.getCenter();
-        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat}&lon=${c.lng}`, { signal: ctl.signal });
-        const j = await r.json();
-        items = j.features.map(f => { const [a, b] = label(f); return { a, b, ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }; });
+        const o = key === 'to' ? state.from?.ll : state.to?.ll, near = o || (map.getZoom() >= 9 ? [c.lat, c.lng] : null); // two places called the same: the one near the other end first
+        const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(q.replace(/reggio nell.?\s*emilia/i, 'Reggio Emilia'))}&limit=12${near ? `&lat=${near[0].toFixed(2)}&lon=${near[1].toFixed(2)}` : ''}${SEARCH_IT}`;
+        let r = await fetch(u, { signal: ctl.signal });
+        for (let k = 0; !r.ok && k < 2; k++) { await new Promise(z => setTimeout(z, 600 * (k + 1))); r = await fetch(u, { signal: ctl.signal }); } // busy: ask again
+        if (!r.ok) throw new Error('ricerca ' + r.status);
+        await Promise.race([loadTowns(), new Promise(z => setTimeout(z, 1500))]);
+        const j = await r.json(), seen = new Set();
+        items = j.features.filter(f => /^(IT|SM|VA)$/.test(f.properties.countrycode || '')).map(f => { const [a, b] = label(f); return { a, b, c: itName(f.properties.city, f.properties) || '', top: isTown(f, q), ll: townCentre(f, [f.geometry.coordinates[1], f.geometry.coordinates[0]]) }; })
+          .filter(x => x.a && !seen.has(x.a + '|' + x.b) && seen.add(x.a + '|' + x.b)).sort((x, y) => y.top - x.top).slice(0, 6);
+        const own = !items.some(x => x.top) && TOWNS?.get(plain(q.split(',')[0]))?.filter(t => t[2] < 2).sort((x, y) => x[2] - y[2])[0]; // a town the service did not list
+        if (own) items = [{ a: own[3].split('/').pop().trim(), b: 'centro città', c: '', ll: [own[0], own[1]] }, ...items].slice(0, 6);
         box.innerHTML = items.length ? items.map((x, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(x.a)}</b><small>${esc(x.b)}</small></button>`).join('')
           : `<button type="button" disabled><small>Nessun risultato</small></button>`;
         box.classList.add('on'); hi = -1;
       } catch (e) { if (e.name !== 'AbortError') toast('Ricerca non disponibile: controlla la connessione'); }
     }, 250);
   });
-  const pick = i => { const x = items[i]; if (!x) return; const pt = { name: x.keep || x.a + (x.b ? ', ' + x.b.split(', ').pop() : ''), ll: x.ll }; remember(pt); setPoint(key, pt, true); close(); input.blur(); };
+  const pick = i => { const x = items[i]; if (!x) return; const pt = { name: x.keep || x.a + (x.c && x.c !== x.a ? ', ' + x.c : ''), ll: x.ll }; remember(pt); setPoint(key, pt, true); close(); input.blur(); };
   box.addEventListener('mousedown', e => e.preventDefault());
   box.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
   input.addEventListener('keydown', e => {
@@ -778,10 +798,12 @@ async function reverse(ll) {
   try {
     const j = await (await fetch(`https://photon.komoot.io/reverse?lat=${ll[0]}&lon=${ll[1]}`)).json();
     const p = j.features[0]?.properties; if (!p) throw 0;
-    return [p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : p.name, p.city].filter(Boolean).join(', ');
+    return [p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : p.name, itName(p.city, p)].filter(Boolean).join(', ');
   } catch { return ll[0].toFixed(5) + ', ' + ll[1].toFixed(5); }
 }
+let routeRun = 0, routeAbort = new AbortController(); // a new calculation cancels every request of the previous one
 function setPoint(key, pt, auto) {
+  if ($('#go').disabled) { routeRun++; routeAbort.abort(); $('#go').disabled = false; $('#go').textContent = 'Calcola percorso 50cc'; } // the route being calculated was for the old point
   state[key] = pt; store.set(key, pt);
   $('#' + key).value = pt ? pt.name : '';
   if (marks[key]) { map.removeLayer(marks[key]); delete marks[key]; }
@@ -1578,7 +1600,6 @@ const routeLayer = L.layerGroup().addTo(map);
    moped=no and closed roads cost "infinite", so they can never be part of a route.
    Valhalla then only describes that exact path in Italian (trace_route), without changing it. */
 // time limit for a request, also on older phones (iOS 15, old Android) that lack AbortSignal.timeout
-let routeAbort = new AbortController(); // a new calculation cancels every request of the previous one
 const tmo = ms => { const c = new AbortController(), r = routeAbort.signal; setTimeout(() => c.abort(), ms); if (r.aborted) c.abort(); else r.addEventListener('abort', () => c.abort(), { once: true }); return c.signal; };
 const BR = 'https://brouter.de/brouter';
 let brProf = (() => { try { const p = JSON.parse(localStorage.getItem('brProf2')); return p && Date.now() - p.t < 6 * 864e5 ? p.id : null; } catch { return null; } })();
@@ -1598,7 +1619,7 @@ function brProfile(force) {
 }
 setTimeout(() => brProfile().catch(() => {}), 1500); // ready before the first calculation
 // start or end inside a place a moped cannot enter (pedestrian zone, closed area): use the nearest allowed road
-const STEPS = [0, 150, 350, 700, 1100]; // how far to move a point that a moped cannot reach (big pedestrian centres too)
+const STEPS = [0, 180, 420, 800, 1200, 1700]; // how far to move a point that a moped cannot reach (big pedestrian centres too)
 const nudge = (p, [m, a]) => m ? [p[0] + m * Math.cos(a * rad) / 111320, p[1] + m * Math.sin(a * rad) / (111320 * Math.cos(p[0] * rad))] : p;
 // the map service (free, shared) refuses requests that come too close together: one at a time, with a short gap, and retry
 const VH = 'https://valhalla1.openstreetmap.de/';
@@ -1631,16 +1652,16 @@ async function brRoute(idx, prof) {
   catch (e) { if (e.busy || !/island|not mapped|position|no track|no route/i.test(e.message)) throw e; first = e; }
   // a point a moped cannot reach (pedestrian centre, closed area, field): move it along the road that leads out of there,
   // a little more each time, ONE request at a time (the route server is free and shared: never a burst of requests)
-  const m = first.message, onlyB = /target island|to-position/i.test(m), onlyA = /from-position/i.test(m);
   const sh = await vhShape(A, B), rev = sh && sh.slice().reverse();
-  const pA = d => sh ? along(sh, d) : nudge(A, [d, 0]), pB = d => sh ? along(rev, d) : nudge(B, [d, 180]);
-  const cand = [];
-  if (!onlyA) for (const d of STEPS) cand.push([A, pB(d)]);        // the arrival first: the start is where the boy really is
-  if (!onlyB) for (const d of STEPS) cand.push([pA(d), B]);
-  if (!onlyA && !onlyB) for (const d of STEPS.slice(1)) cand.push([pA(d), pB(d)]);
-  for (const [a, b] of cand.slice(0, 12)) {
+  const pA = d => d ? sh ? along(sh, d) : nudge(A, [d, 0]) : A, pB = d => d ? sh ? along(rev, d) : nudge(B, [d, 180]) : B;
+  // the server says which end is closed: that one moves one step
+  let ia = 0, ib = 0, msg = first.message, tries = 0;
+  while (tries++ < 11) {
+    // "target island" / "to-position": the arrival is closed. Anything else ("no track found"): the arrival is fine, the start is closed
+    if (/target island|to-position/i.test(msg)) { if (ib >= STEPS.length - 1) break; ib++; } else { if (ia >= STEPS.length - 1) break; ia++; }
+    const a = pA(STEPS[ia]), b = pB(STEPS[ib]);
     try { const r = await brTry(idx, prof, a, b); brA = a; brB = b; brMovedTo = dist(b, state.to.ll) > 40; return r; }
-    catch (e) { if (e.busy) throw e; }
+    catch (e) { if (e.busy || routeAbort.signal.aborted) throw e; msg = e.message; }
   }
   throw first;
 }
@@ -1665,7 +1686,7 @@ async function brLeg(idx, prof, a, b) {
   let r, t;
   for (let k = 0; ; k++) {
     try { r = await fetch(u, { signal: tmo(routeVia.length ? 60000 : 30000) }); t = await r.text(); }
-    catch (e) { if (routeAbort.signal.aborted) throw e; const b = new Error('servizio percorsi occupato'); b.busy = true; throw b; } // no answer or too slow: the server is down, not the road
+    catch (e) { if (routeAbort.signal.aborted) throw e; if (e.name === 'TypeError' && k < 2) { await new Promise(z => setTimeout(z, 900)); continue; } const b = new Error('servizio percorsi occupato'); b.busy = true; throw b; } // no answer or too slow: the server is down, not the road
     const busy = r.status === 429 || r.status >= 500 || /watchdog|busy|overload|retry later/i.test(t);
     if (!busy && (r.ok || r.status < 500)) break;
     if (k === 3) { const e = new Error('servizio percorsi occupato'); e.busy = true; throw e; } // a free shared server: it is busy, not a missing road
@@ -1711,36 +1732,47 @@ function encode6(pts) {
 }
 // directions for a path that has ALREADY passed the safety checks: they never decide whether the path is allowed
 async function narrate(shape, skip) {
-  const ps = pieces(shape, 150);
-  if (ps.length > 1) {
-    const ts = []; for (const p of ps) ts.push(await narrate1(p));
-    const pts = [], man = []; let L = 0, T = 0;
-    ts.forEach((t, i) => {
-      const off = Math.max(0, pts.length - 1), sh = decode(t.legs[0].shape);
-      pts.push(...(i ? sh.slice(1) : sh)); L += t.summary.length; T += t.summary.time;
-      t.legs[0].maneuvers.forEach((m, j, all) => { if (i < ts.length - 1 && j === all.length - 1) return; if (i && j === 0) return; man.push({ ...m, begin_shape_index: m.begin_shape_index + off }); });
-    });
-    return { summary: { length: L, time: T }, legs: [{ shape: encode6(pts), maneuvers: man }] };
+  const todo = pieces(skip && skip.size ? shape.filter((_, i) => !skip.has(i)) : shape, 150), ts = [];
+  for (let n = 0; todo.length; n++) {
+    const p = todo.shift(), t = n < 14 ? await narrate1(p) : plainTrip(p);
+    ts.push(t);
+    if (t.next && p.length - t.next > 1) todo.unshift(p.slice(t.next)); // the second map stopped here: the rest is asked on its own
   }
-  return narrate1(shape, skip);
+  if (ts.length === 1) return ts[0];
+  const pts = [], man = []; let L = 0, T = 0;
+  ts.forEach((t, i) => {
+    const sh = decode(t.legs[0].shape), off = pts.length; pts.push(...sh); L += t.summary.length; T += t.summary.time;
+    t.legs[0].maneuvers.forEach((m, j, all) => { if (i < ts.length - 1 && j === all.length - 1) return; if (i && j === 0 && !t.plain) return; man.push({ ...m, ...(i && j === 0 ? { type: 8, instruction: 'Continua e segui la linea blu sulla mappa.' } : {}), begin_shape_index: m.begin_shape_index + off }); });
+  });
+  return { summary: { length: L, time: T }, legs: [{ shape: encode6(pts), maneuvers: man }] };
 }
-async function narrate1(shape, skip) {
-  const clean = skip && skip.size ? shape.filter((_, i) => !skip.has(i)) : shape, L0 = pathLen(clean);
+async function narrate1(clean) {
   for (const costing of ['motor_scooter', 'auto']) {
     try {
       const body = { shape: clean.map(p => ({ lat: p[0], lon: p[1] })), costing, shape_match: 'map_snap',
         costing_options: { motor_scooter: { top_speed: 45 } }, directions_options: { language: 'it-IT', units: 'kilometers' } };
       const j = await vh('trace_route', body);
       const t = j.trip; if (!t || t.legs.length !== 1) continue;
-      const vs = decode(t.legs[0].shape);
-      if (dist(vs[0], clean[0]) > 80 || dist(vs[vs.length - 1], clean[clean.length - 1]) > 80 || Math.abs(t.summary.length * 1000 - L0) > Math.max(150, L0 * .06)) continue;
-      if (costing === 'auto') { const k = 45 / 3600 * .7; t.summary.time = t.summary.length / k; t.legs[0].maneuvers.forEach(m => m.time = m.length / k); }
+      const vs = decode(t.legs[0].shape), e = vs[vs.length - 1];
+      if (dist(vs[0], clean[0]) > 150) continue;
+      // how far along the real path did it get?
+      let k = clean.length - 1;
+      if (dist(e, clean[k]) > 30) { const at = t.locations?.[t.locations.length - 1]?.original_index; k = at > 0 && at < clean.length && dist(clean[at], e) < 60 ? at : clean.reduce((b, p, i) => dist(p, e) < dist(clean[b], e) ? i : b, 0); }
+      const done = clean.slice(0, k + 1), L0 = pathLen(done);
+      if (k < 1 || dist(clean[k], e) > 80 || Math.abs(t.summary.length * 1000 - L0) > Math.max(150, L0 * .06)) continue;
+      const left = pathLen(clean.slice(k));
+      if (left > 0 && left < 400) { vs.push(...clean.slice(k + 1)); t.legs[0].shape = encode6(vs); const mm = t.legs[0].maneuvers; mm[mm.length - 1].begin_shape_index = vs.length - 1; } // only the last metres are missing
+      else if (left >= 400) t.next = k;
+      if (costing === 'auto') { const v = 45 / 3600 * .7; t.summary.time = t.summary.length / v; t.legs[0].maneuvers.forEach(m => m.time = m.length / v); }
       return t;
     } catch {}
   }
-  // the map service could not follow it: the safe path is still shown, with the blue line to follow
+  return plainTrip(clean);
+}
+// the map service could not follow it: the safe path is still shown, with the blue line to follow
+function plainTrip(shape) {
   const L = pathLen(shape), time = shape.time || L / (45 / 3.6 * .7);
-  return { summary: { length: L / 1000, time }, legs: [{ shape: encode6(shape), maneuvers: [
+  return { plain: true, summary: { length: L / 1000, time }, legs: [{ shape: encode6(shape), maneuvers: [
     { type: 1, instruction: 'Parti e segui la linea blu sulla mappa.', begin_shape_index: 0, length: L / 1000, time, street_names: [] },
     { type: 4, instruction: 'Sei arrivato a destinazione.', begin_shape_index: shape.length - 1, length: 0, time: 0, street_names: [] }] }] };
 }
@@ -1785,12 +1817,36 @@ async function checkPath(sh) {
   const [t, ban] = await Promise.all([narrate(sh, ids.skip), banP]);
   const all = bannedOn(ids), hit = all.filter(id => !legalAt(sh, ids.pt.get(id))); if (hit.length) { console.warn('strade vietate', hit); return null; }
   t.ids = all.length ? Object.assign(ids.filter(id => !all.includes(id)), { pt: ids.pt, skip: ids.skip }) : ids; // forgiven: BRouter's own tags prove a legal road there
-  return { t, ban };
+  t.dirt = dirtLength(sh);
+  return { t: onPath(t, sh), ban };
+}
+// the line drawn and followed by the voice is exactly the path that was calculated, not the copy redrawn by the second map:
+// every turn is moved onto the nearest point of that path, always going forward
+function onPath(t, sh) {
+  const vs = decode(t.legs[0].shape), run = l => { const c = [0]; for (let i = 1; i < l.length; i++) c.push(c[i - 1] + dist(l[i - 1], l[i])); return c; };
+  const cv = run(vs), cs = run(sh), k = cs[cs.length - 1] / (cv[cv.length - 1] || 1), man = t.legs[0].maneuvers; let from = 0;
+  man.forEach((m, n) => {
+    const i0 = Math.min(m.begin_shape_index, vs.length - 1), p = vs[i0], at = cv[i0] * k, tol = Math.max(300, cs[cs.length - 1] * .03);
+    let best = from, bd = Infinity; for (let i = from; i < sh.length && cs[i] < at + tol; i++) if (cs[i] > at - tol) { const d = dist(p, sh[i]); if (d < bd) { bd = d; best = i; } }
+    m.begin_shape_index = n === 0 ? 0 : n === man.length - 1 ? sh.length - 1 : best; from = m.begin_shape_index;
+  });
+  // believable times: never faster than 43 km/h, never slower than 15 km/h plus a wait (the second map sometimes says 17 minutes for 300 metres)
+  for (const m of man) m.time = Math.max(m.length / 43 * 3600, Math.min(m.time || 0, m.length / 15 * 3600 + (m.length ? 40 : 0)));
+  t.summary.time = man.reduce((a, m) => a + m.time, 0) || t.summary.time;
+  t.legs[0].shape = encode6(sh); t.summary.length = cs[cs.length - 1] / 1000;
+  return t;
+}
+// metres on dirt tracks or unpaved roads, from BRouter's own road tags
+function dirtLength(sh) {
+  if (!sh.tags) return 0; let m = 0;
+  for (let i = 1; i < sh.length; i++) { const g = sh.tags[i] || '';
+    if (/(^| )surface=(unpaved|gravel|fine_gravel|dirt|ground|earth|grass|sand|mud|pebblestone|compacted)( |$)/.test(g) || /(^| )tracktype=grade[2-5]/.test(g) && !/surface=(asphalt|paved|concrete)/.test(g)) m += dist(sh[i - 1], sh[i]); }
+  return m;
 }
 async function safeTrips(go) {
-  if (!routeVia.length) go.innerHTML = '<span class="spin"></span>Calcolo percorso sicuro…';
+  if (!routeVia.length) go.innerHTML = '<span class="spin"></span>Calcolo il percorso…';
   brA = brB = null; brMovedTo = false;
-  const slow = setTimeout(() => { if (/Calcolo percorso sicuro/.test(go.textContent)) go.innerHTML = '<span class="spin"></span>Il server è lento, attendo ancora…'; }, 8000);
+  const slow = setTimeout(() => { if (/Calcolo il percorso/.test(go.textContent)) go.innerHTML = '<span class="spin"></span>Il server è lento, attendo ancora…'; }, 8000);
   let prof, first;
   try { prof = await brProfile(); } catch (e) { clearTimeout(slow); throw e; }
   try { first = await brRoute(0, prof); } catch (e) { if (e.busy || /island|not mapped|position|no track|no route/i.test(e.message)) throw e; prof = await brProfile(true); first = await brRoute(0, prof); } // only an expired profile is sent again
@@ -1819,30 +1875,6 @@ async function moreAlts(run, prof) {
     state.routes.push(r); state.routes.sort((a, b) => a.t.summary.time - b.t.summary.time);
     state.sel = state.routes.indexOf(cur); drawRoute(false, true);
   }
-}
-async function valhallaTrips(body, go) {
-  body = JSON.parse(JSON.stringify(body));
-  // start and arrive on an ordinary road (never on a footway or in a pedestrian square, where the check would refuse the route)
-  body.locations.forEach(l => l.search_filter = { min_road_class: 'residential', max_road_class: 'primary' });
-  let out = [];
-  for (let k = 0; k < 4; k++) {
-    const j = await vh('route', body);
-    if (!j.trip) { if (k) break; throw new Error(j.error || 'nessun percorso'); }
-    const trips = [j.trip, ...(j.alternates || []).map(a => a.trip)], shapes = trips.map(t => decode(t.legs[0].shape));
-    const [ids, banOk] = await Promise.all([Promise.all(shapes.map(sh => verifyPath(sh).catch(e => { if (e.busy) throw e; return false; }))), banAlong(shapes).catch(() => false)]);
-    if (!banOk) throw new Error('controllo delle strade vietate non disponibile');
-    out = trips.filter((t, i) => { if (!ids[i] || bannedOn(ids[i]).length) return false; t.ids = ids[i]; return true; });
-    if (out.length) break;
-    // every route found uses a road banned to 50cc: exclude those roads, where they are, and ask again
-    const pts = [];
-    for (const p of ids.flatMap(x => x ? bannedOn(x).map(id => x.pt.get(id)) : []).concat(banPoints(shapes[0])))
-      if (p && dist(p, state.from.ll) > 60 && dist(p, state.to.ll) > 60 && !pts.some(q => dist(p, q) < 40)) pts.push(p);
-    const room = 19 - body.exclude_polygons.length;
-    if (!pts.length || room <= 0) break;
-    body.exclude_polygons = body.exclude_polygons.concat(pts.slice(0, room).map(p => square(p, 15)));
-  }
-  if (!out.length) { const e = new Error('i percorsi trovati non hanno superato la verifica delle strade'); e.final = true; throw e; }
-  out.verified = true; out.banOk = true; return out;
 }
 /* ---------- long trips: stops at petrol stations, by the range of the vehicle ---------- */
 let routeVia = []; // the stops of the route being calculated
@@ -1885,11 +1917,10 @@ async function fuelStops(A, B, v, go) {
   stops.total = total;
   return stops;
 }
-let routeRun = 0;
 // the same trip asked again within 15 minutes (back and forth, "Riprova", a second look) is shown at once, without asking the servers again
 const routeCache = new Map();
 const cacheKey = v => [state.from.ll, state.to.ll].map(p => p[0].toFixed(4) + ',' + p[1].toFixed(4)).join('|') + '|' + state.opt + '|' + avoidZtl + '|' + v.range;
-async function route() {
+async function route(again) {
   if (!state.from || !state.to) { toast('Inserisci partenza e destinazione'); return; }
   const run = ++routeRun; routeAbort.abort(); routeAbort = new AbortController();
   const go = $('#go');
@@ -1904,26 +1935,13 @@ async function route() {
   try { routeVia = await fuelStops(state.from.ll, state.to.ll, veh0, go); } catch (e) { console.warn('tappe', e); }
   if (routeVia.length) go.innerHTML = `<span class="spin"></span>Calcolo ${routeVia.length + 1} tratti con ${routeVia.length === 1 ? 'una tappa' : routeVia.length + ' tappe'} dal benzinaio…`;
   if (run !== routeRun) return;
-  const co = { top_speed: 45, use_primary: state.opt === 'quiet' ? 0.1 : 0.5, use_hills: state.opt === 'hills' ? 0.05 : 0.5, use_highways: 0 };
-  const body = { locations: [state.from.ll, ...routeVia.map(x => x.ll), state.to.ll].map((p, i, a) => ({ lat: p[0], lon: p[1], type: i && i < a.length - 1 ? 'through' : 'break' })), // the stops do not split the trip
-    costing: 'motor_scooter', costing_options: { motor_scooter: co }, alternates: routeVia.length ? 0 : 2,
-    exclude_polygons: avoidZtl ? ZTL.filter(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r).map(z => circle(z).map(([la, lo]) => [lo, la])) : [],
-    directions_options: { language: 'it-IT', units: 'kilometers' } };
   try {
     let trips, checked = true;
-    // 1) BRouter with our own 50cc profile, where banned roads are never even considered.
-    // 2) If it is slow (it is a free shared server: after 2.5 s) or fails, Valhalla's moped profile runs too: the first route that
-    //    passes ALL the checks wins. Valhalla's routes must also pass the banned-road list, by exact id, or they are refused.
-    const brP = safeTrips(go).then(t => ({ t }), e => (console.warn('BRouter:', e.message), { e }));
-    // beyond 150 km the second service cannot help (it stops at 200 km): only the safe one, with all the time it needs
+    // Only BRouter with our own 50cc profile calculates routes: there banned roads cannot be entered, so they are never even considered.
+    // The second service (Valhalla) only checks the result and writes the directions: it never chooses the road.
     const longTrip = routeVia.length > 0 || dist(state.from.ll, state.to.ll) > 150000;
-    let res = await (longTrip ? brP : Promise.race([brP, new Promise(r => setTimeout(() => r(null), 2500))]));
-    if (!longTrip && (!res || (res.e && !res.e.far))) {
-      if (res && res.e) console.warn('BRouter', res.e);
-      const vaP = valhallaTrips(body, go).then(t => ({ t }), e => (console.warn('Valhalla', e.message), { e, va: true }));
-      const slowErr = () => { const e = new Error('servizi lenti'); e.busy = true; return { e }; }; // only the safe engine can say that no legal road exists
-      res = await new Promise(done => { let left = 2, err = null; setTimeout(() => { const e = new Error('servizi lenti'); e.busy = true; done(err && !err.va && !err.e.final ? err : { e }); }, 30000); /* never more than half a minute of waiting */ for (const p of [brP, vaP]) p.then(x => { if (x.t) return done(x); if (x.e.far) return done(x); if (!err || (x.e.busy && !err.e.busy) || (x.e.final && !err.e.busy)) err = x; if (--left === 0) done(err); else setTimeout(() => done(err.va ? slowErr() : err), 15000); }); });
-    }
+    const brP = safeTrips(go).then(t => ({ t }), e => ({ e }));
+    const res = await (longTrip ? brP : Promise.race([brP, new Promise(r => setTimeout(() => { const e = new Error('servizi lenti'); e.busy = true; r({ e }); }, 45000))]));
     if (!res.t) throw res.e;
     trips = res.t;
     let shapes = trips.map(t => decode(t.legs[0].shape));
@@ -1946,15 +1964,23 @@ async function route() {
     drawRoute(false, true);
     if (!navOn) { stat('route', true); const z = Object.keys(ZONE).find(k => { const b = ZONE[k], p = state.to.ll; return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }); stat('r-' + (z || 'IT')); }
     const end = state.routes[0].shape, off = Math.round(dist(end[end.length - 1], state.to.ll));
-    if (brMovedTo || off > 120) toast(off > 120 ? `Il punto di arrivo non è su una strada consentita ai 50cc: ti porto alla più vicina, a ${off >= 1000 ? (off / 1000).toFixed(1).replace('.', ',') + ' km' : off + ' m'} dal punto scelto.` : 'L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 7000);
+    const offA = Math.round(dist(end[0], state.from.ll));
+    if (offA > 120 && off <= 120) toast(`La partenza è in una zona dove il 50cc non può circolare: il percorso inizia a ${offA >= 1000 ? (offA / 1000).toFixed(1).replace('.', ',') + ' km' : offA + ' m'}. Fin lì porta il mezzo a mano.`, 8000);
+    else if (brMovedTo || off > 120) toast(off > 120 ? `Il punto di arrivo non è su una strada consentita ai 50cc: ti porto alla più vicina, a ${off >= 1000 ? (off / 1000).toFixed(1).replace('.', ',') + ' km' : off + ' m'} dal punto scelto.` : 'L’arrivo è in una zona dove il 50cc non può entrare: ti porto alla strada consentita più vicina.', 7000);
   } catch (e) {
     if (run !== routeRun) return;
+    // the free route server has slow moments: one more try by itself before saying so
+    if (e && e.busy && again !== true && navigator.onLine !== false) {
+      go.innerHTML = '<span class="spin"></span>Server occupato, riprovo da solo…';
+      await new Promise(r => setTimeout(r, 4000)); if (run === routeRun) route(true); return;
+    }
     stat('fail');
     const m = (e && e.message) || '';
     if (/^far:/.test(m)) toast(`Il punto di ${m.slice(4)} è in mare o lontano da ogni strada (oltre 1,5 km): scegline uno su una strada.`, 8000);
     else if (/no path|island|no track|no route|vietat|verifica delle strade|suitable edges|not mapped|position|datafile/i.test(m))
       toast('Non esiste una strada consentita ai 50cc per questo tragitto: l’unico accesso è vietato ai ciclomotori, privato o sterrato. Scegli un punto vicino su una strada normale.', 9000);
-    else toast('I servizi delle mappe non rispondono in questo momento. Riprova tra qualche secondo.', 9000, 'Riprova', () => route());
+    else if (navigator.onLine === false) toast('Sei senza internet: per calcolare un percorso serve la connessione.', 9000, 'Riprova', () => route());
+    else toast('Il server dei percorsi è molto occupato in questo momento. Riprova tra un minuto.', 9000, 'Riprova', () => route());
     console.warn('percorso non trovato:', m);
     if (navOn) say('Non trovo un percorso consentito ai cinquantini. Fermati in un posto sicuro.');
   } finally { if (run === routeRun) { go.disabled = false; go.textContent = 'Calcola percorso 50cc'; } }
@@ -2004,11 +2030,12 @@ function drawRoute(fit, quiet) {
   const ok = r.ban.m === 0;
   safe.className = 'safe' + (ok ? '' : ' warn');
   safe.innerHTML = ok
-    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${'#14a06b'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><b>Percorso verificato per il 50cc.</b> Calcolato solo su strade consentite e ricontrollato su due mappe diverse: nessuna autostrada, superstrada o strada vietata ai ciclomotori. Rispetta sempre la segnaletica. <button type="button" class="lnk" data-disc>Info</button></div>`
+    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${'#14a06b'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><b>Percorso calcolato per il 50cc.</b> Esclude autostrade, superstrade e le strade che la mappa indica vietate ai ciclomotori. La mappa può contenere errori: i cartelli valgono sempre più dell’app. <button type="button" class="lnk" data-disc>Info</button></div>`
     : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8432f" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b>Attenzione:</b> circa ${fmtKm(r.ban.m)} vicino a ${esc(r.ban.hits.join(', '))}. Potrebbe essere una complanare: verifica la segnaletica o scegli un'alternativa.</div>`;
 
   const through = ZTL.filter(z => r.shape.some(q => dist(q, z.c) < z.r));
-  $('#ztlBox').innerHTML = through.length ? `<div class="ztl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c46a00" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><div><b>Attraversi il ${esc(through.map(z => z.n).join(' e il '))}.</b> Ci sono ZTL con varchi a telecamera e le regole per i ciclomotori cambiano per zona e orario: controlla i cartelli all'ingresso.${through.some(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r) && !avoidZtl ? '<br><button class="btn2" type="button" id="ztlAvoid">Evita i centri storici</button>' : ''}</div></div>` : '';
+  const dirt = r.t.dirt > 300 ? `<div class="ztl"><div><b>Circa ${fmtKm(r.t.dirt)} su strada sterrata.</b> Vai piano, soprattutto se ha piovuto.${state.altProf ? ' Puoi provare anche “Altri percorsi”.' : ''}</div></div>` : '';
+  $('#ztlBox').innerHTML = dirt + (through.length ? `<div class="ztl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c46a00" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><div><b>Attraversi il ${esc(through.map(z => z.n).join(' e il '))}.</b> Ci sono ZTL con varchi a telecamera e le regole per i ciclomotori cambiano per zona e orario: controlla i cartelli all'ingresso.${through.some(z => dist(z.c, state.from.ll) > z.r && dist(z.c, state.to.ll) > z.r) && !avoidZtl ? '<br><button class="btn2" type="button" id="ztlAvoid">Evita i centri storici</button>' : ''}</div></div>` : '');
   const za = $('#ztlAvoid'); if (za) za.onclick = () => $('#oZtl').click();
   const man = r.t.legs[0].maneuvers;
   $('#stepsSec').hidden = false;
@@ -2114,7 +2141,7 @@ function drawOfficialFuel() {
       const icon = pr ? L.divIcon({ className: '', html: `<div class="ppin ${pr <= cheap ? 'low' : ''}">${euro(pr).slice(0, 4)}</div>`, iconSize: [0, 0] }) : fuelIcon;
       L.marker([d.la, d.lo], { icon, title }).bindPopup(() => `<div class="pop"><h3>${esc(title)}</h3><p>${esc(d.a)}, ${esc(d.c)}</p>
         <p>Benzina self <b>${euro(d.bs)}</b> · servito ${euro(d.bv)}<br>Gasolio self <b>${euro(d.gs)}</b> · servito ${euro(d.gv)}</p>
-        <p class="note">Fonte: <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti" target="_blank" rel="noopener">MIMIT – Osservaprezzi carburanti</a>, dati del ${esc(AUTO.estrazione.split('-').reverse().join('/'))}</p>
+        <p class="note">Fonte: <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti" target="_blank" rel="noopener">MIMIT – Osservaprezzi carburanti</a>, licenza <a href="https://www.dati.gov.it/iodl/2.0/" target="_blank" rel="noopener">IODL 2.0</a>, dati del ${esc(AUTO.estrazione.split('-').reverse().join('/'))}</p>
         <div class="acts"><button class="btn2" data-act="to" data-ll="${d.la},${d.lo}" data-name="${esc(title + ', ' + d.c)}">Portami qui</button></div></div>`).addTo(fuelLayer);
     }
   }
@@ -2381,16 +2408,24 @@ function onPosition(p) {
   if (key !== routeKey) { routeKey = key; said.clear(); }
   if (!r.cum) { r.cum = [0]; for (let i = 1; i < r.shape.length; i++) r.cum.push(r.cum[i - 1] + dist(r.shape[i - 1], r.shape[i])); }
   let bi = 0, bd = Infinity;
-  r.shape.forEach((q, i) => { const d = dist(ll, q); if (d < bd) { bd = d; bi = i; } });
+  // first near where I was a moment ago, so a road used twice (there and back) never makes the voice jump; then anywhere
+  if (r.at != null) for (let i = r.at; i < r.shape.length && r.cum[i] - r.cum[r.at] < 1500; i++) { const d = dist(ll, r.shape[i]); if (d < bd) { bd = d; bi = i; } }
+  if (bd > 40) r.shape.forEach((q, i) => { const d = dist(ll, q); if (d < bd) { bd = d; bi = i; } });
+  // between two far apart points (a long straight road) the distance is from the line, not from its ends
+  let pos = r.cum[bi]; // metres done along the route
+  for (const i of [bi - 1, bi]) if (i >= 0 && i < r.shape.length - 1) { const d = segDist(ll, r.shape[i], r.shape[i + 1])[0]; if (d < bd) { bd = d; pos = r.cum[i] + Math.min(r.cum[i + 1] - r.cum[i], Math.sqrt(Math.max(0, dist(ll, r.shape[i]) ** 2 - d * d))); } }
+  if (bd <= 60) r.at = Math.max(0, bi - 2);
   offCount = bd > 60 ? offCount + 1 : 0;
   if (bd > 60) {
+    const gap = state.from ? dist(state.from.ll, r.shape[0]) : 0; // the route starts outside a closed area: until I get there I am not "off route"
+    if (r.at == null && gap > 60 && dist(ll, r.shape[0]) < gap + 150) { offCount = 0; $('#navDist').textContent = fmtKm(dist(ll, r.shape[0])); $('#navTxt').textContent = 'Raggiungi a piedi l’inizio della linea blu'; return; }
     if (offCount >= 3 && Date.now() - lastReroute > 20000) { lastReroute = Date.now(); toast('Sei fuori percorso: ricalcolo…'); say('Fuori percorso. Ricalcolo.'); setPoint('from', { name: 'La mia posizione', ll }, true); }
     return;
   }
-  const ni = man.findIndex(m => m.begin_shape_index > bi), last = man.length - 1;
+  const ni = man.findIndex(m => r.cum[m.begin_shape_index] > pos + 3), last = man.length - 1;
   const n = ni < 0 ? last : ni, next = man[n];
-  const d = r.cum[Math.max(next.begin_shape_index, bi)] - r.cum[bi];
-  const left = r.cum[r.cum.length - 1] - r.cum[bi];
+  const d = Math.max(0, r.cum[next.begin_shape_index] - pos);
+  const left = r.cum[r.cum.length - 1] - pos;
   const eta = new Date(Date.now() + r.t.summary.time * 1000 * left / r.cum[r.cum.length - 1]);
   $('#navIco').innerHTML = arrow(next.type);
   $('#navDist').textContent = fmtKm(d);
@@ -2399,7 +2434,7 @@ function onPosition(p) {
   $('#navLeft').textContent = `mancano ${fmtKm(left)}`;
 
   const arriving = [4, 5, 6].includes(next.type);
-  if (arriving && left < 30) { if (!said.has('end')) { said.add('end'); say('Sei arrivato a destinazione.'); stat('arr'); } return; }
+  if (arriving && left < 45) { if (!said.has('end')) { said.add('end'); say('Sei arrivato a destinazione.'); stat('arr'); } return; }
   // after a turn: "continue for X km" on long stretches
   const prev = man[n - 1];
   if (prev && !said.has(n - 1 + 'p') && prev.length > 0.8 && prev.verbal_post_transition_instruction && d > 500) {
@@ -2407,7 +2442,7 @@ function onPosition(p) {
   }
   // early warning, then the instruction right before the manoeuvre
   if (d <= 70) {
-    if (!said.has(n + 'n')) { said.add(n + 'n'); said.add(n + 'a'); say(next.verbal_pre_transition_instruction || next.instruction); }
+    if (!arriving && !said.has(n + 'n')) { said.add(n + 'n'); said.add(n + 'a'); say(next.verbal_pre_transition_instruction || next.instruction); }
   } else if (d <= 350 && d > 150) {
     if (!said.has(n + 'a')) { said.add(n + 'a'); say(`Tra ${spokenDist(d)}, ${(next.verbal_transition_alert_instruction || next.instruction).replace(/^./, c => c.toLowerCase())}`); }
   }
@@ -2626,15 +2661,17 @@ $('#wipe').onclick = async () => {
 // once, on the first visit: what the app does with data, in one line, without blocking anything
 if (!store.get('privSeen', false)) { store.set('privSeen', true); setTimeout(() => toast('Niente cookie, account o pubblicità: solo un contatore anonimo delle visite.', 9000, 'Info', () => location.href = 'privacy.html'), 2500); }
 // the app's own files kept on the phone: next visits are fast and almost free
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) $('#homeHow').remove(); // already opened from the Home screen
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 stat('open', true); stat(matchMedia('(pointer:coarse)').matches ? 'mob' : 'desk');
 setInterval(() => { if (!document.hidden) stat('min', true); }, 60000);
 // on opening: "La mia posizione" saved last time is old, so ask the GPS again before calculating
 if (state.from && state.to) {
+  map.fitBounds([state.from.ll, state.to.ll], { padding: [60, 60], paddingBottomRight: [40, innerWidth > 720 ? 40 : innerHeight * .55], maxZoom: 14, animate: false }); // at once on the trip, while it is calculated
   if (state.from.name === 'La mia posizione') locate().then(ll => { setPoint('from', { name: 'La mia posizione', ll }); route(); }).catch(() => {});
   else route();
 }
-else map.fitBounds(L.latLngBounds(D.outline), { paddingTopLeft: [innerWidth > 720 ? 420 : 10, 10] });
+else map.fitBounds([[36.6, 6.7], [47.0, 18.4]], { paddingTopLeft: [innerWidth > 720 ? 420 : 4, 4], paddingBottomRight: [4, innerWidth > 720 ? 4 : innerHeight * .3] });
 }
 </script>
 </body>
