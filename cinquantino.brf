@@ -6,7 +6,9 @@
 #                     strade di tipo sconosciuto (road), in costruzione/progetto, corsie bus, piste,
 #                     pedonali, ciclabili, sentieri, scale, mulattiere, accessi di emergenza.
 # Vietate per divieto: motorroad=yes (strada riservata ai veicoli a motore), moped/mofa=no o obbligo di pista,
-#                     motorcycle/motor_vehicle/vehicle/access = no, private, agricultural, psv, hov, permit, emergency, military.
+#                     motorcycle/motor_vehicle/vehicle/access = no, private, agricultural, delivery, psv, hov, permit, emergency, military,
+#                     e unknown (valori che il server non conosce, per esempio forestry o residents).
+# Solo residenti/clienti (destination, customers): mai come scorciatoia, solo se la partenza o l'arrivo sono li'.
 # Vietate per velocita': limite di 100 km/h o piu' (tipico di superstrade e autostrade, anche se classificate male).
 # Nodi: sbarre, cancelli, paletti, recinzioni, caselli o divieti di accesso bloccano il passaggio.
 
@@ -52,20 +54,30 @@ assign banned =
   else if mofa=no then true
   else if fastroad then true
   else if moped=yes|designated then false
-  else if motorcycle=no|private|agricultural|permit then true
-  else if motor_vehicle=no|private|agricultural|emergency|permit|psv|hov then true
-  else if vehicle=no|private|agricultural|psv|permit|military|emergency|hov then true
-  else if access=no|private|agricultural|psv|hov|permit then true
+  else if motorcycle=no|private|agricultural|permit|unknown then true
+  else if motor_vehicle=no|private|agricultural|emergency|permit|psv|hov|unknown then true
+  else if vehicle=no|private|agricultural|psv|permit|military|emergency|hov|unknown then true
+  else if access=no|private|agricultural|psv|hov|permit|military|delivery|unknown then true
   else false
 
 assign onewaypenalty =
   if ( if reversedirection=yes then ( if oneway= then junction=roundabout else oneway=yes|true|1 ) else oneway=-1 ) then 10000
   else 0
 
+assign localonly =
+  if moped=yes|designated then false
+  else if motorcycle=yes|designated|permissive then false
+  else if motorcycle=destination then true
+  else if motor_vehicle=yes|designated|permissive then false
+  else if motor_vehicle=destination then true
+  else if vehicle=destination then true
+  else if access=destination|customers then true
+  else false
+
 assign costfactor =
   if not typeok then 10000
   else if banned then 10000
-  else add onewaypenalty
+  else add onewaypenalty add ( if localonly then 15 else 0 )
        ( if highway=primary|primary_link then ( if quiet then 3 else 1.4 )
          else if highway=secondary|secondary_link then ( if quiet then 2 else 1.25 )
          else if highway=tertiary|tertiary_link then 1.15
@@ -93,16 +105,21 @@ assign classifiermask add isbadoneway add multiply isgoodoneway 2 add multiply i
 
 ---context:node
 
+assign nodebanned =
+  if access=no|private|agricultural|permit then ( if motor_vehicle=yes|permissive|destination|designated then false else if motorcycle=yes|permissive|destination|designated then false else true )
+  else false
+
 assign nodeopen =
   if access=yes|permissive|destination then true
-  else if motor_vehicle=yes|permissive|destination then true
+  else if motor_vehicle=yes|permissive|destination|designated then true
+  else if motorcycle=yes|permissive|destination|designated then true
   else false
 
 assign initialcost =
   if barrier=toll_booth then 1000000
-  else if barrier=gate|bollard|lift_gate|cycle_barrier|block|kissing_gate|stile|turnstile|fence|entrance then ( if nodeopen then 0 else 1000000 )
-  else if access=no|private then 1000000
-  else if motor_vehicle=no|private then 1000000
-  else if motorcycle=no|private then 1000000
-  else if vehicle=no|private then 1000000
+  else if motorcycle=no|private|agricultural then 1000000
+  else if motor_vehicle=no|private|agricultural|permit then 1000000
+  else if vehicle=no|private|agricultural then 1000000
+  else if nodebanned then 1000000
+  else if barrier=gate|bollard|lift_gate|swing_gate|sliding_gate|hampshire_gate|bump_gate|chain|bar|rope|yes|barrier|door|cycle_barrier|motorcycle_barrier|block|jersey_barrier|guard_rail|bus_trap|spikes|kissing_gate|stile|horse_stile|turnstile|full-height_turnstile|footgate|fence|wall|hedge|ditch|debris|log|tree|fallen_tree|windfall|obstacle|entrance then ( if nodeopen then 0 else 1000000 )
   else 0

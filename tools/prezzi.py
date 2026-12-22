@@ -10,6 +10,7 @@ import json
 import os
 import statistics
 import sys
+import time
 import urllib.request
 
 BASE = 'https://www.mimit.gov.it/images/exportCSV/'
@@ -20,7 +21,16 @@ def read(name, local=None):
     if local:
         return open(local, encoding='utf-8', errors='replace').read()
     req = urllib.request.Request(BASE + name, headers={'User-Agent': 'Mozilla/5.0 (cinquantino prezzi)'})
-    return urllib.request.urlopen(req, timeout=180).read().decode('utf-8', 'replace')
+    for k in range(5):  # a volte il Ministero risponde con un file vuoto o a meta': si riprova
+        try:
+            t = urllib.request.urlopen(req, timeout=180).read().decode('utf-8', 'replace')
+            if t.count('\n') > 5000:
+                return t
+            print(name, 'incompleto:', len(t), 'byte')
+        except OSError as e:
+            print(name, e)
+        time.sleep(60 * (k + 1))
+    raise SystemExit(name + ' non disponibile: restano i prezzi di ieri')
 
 
 def rows(text):
@@ -89,6 +99,8 @@ def main():
         v = sorted(v)
         return v[min(len(v) - 1, max(0, int(q * (len(v) - 1))))]
 
+    if len(out) < 10000:  # troppo pochi: meglio i prezzi di ieri che una lista a meta'
+        raise SystemExit(f'solo {len(out)} distributori: non aggiorno')
     os.makedirs('prezzi', exist_ok=True)
     prov = {}
     for pv in sorted({s['p'] for s in out}):

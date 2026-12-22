@@ -50,10 +50,10 @@ def banned(t):
         return True
     if is_(t.get('moped'), 'yes|designated'):
         return False
-    return (is_(t.get('motorcycle'), 'no|private|agricultural|permit')
-            or is_(t.get('motor_vehicle'), 'no|private|agricultural|emergency|permit|psv|hov')
-            or is_(t.get('vehicle'), 'no|private|agricultural|psv|permit|military|emergency|hov')
-            or is_(t.get('access'), 'no|private|agricultural|psv|hov|permit'))
+    return (is_(t.get('motorcycle'), 'no|private|agricultural|permit|forestry')
+            or is_(t.get('motor_vehicle'), 'no|private|agricultural|emergency|permit|psv|hov|forestry')
+            or is_(t.get('vehicle'), 'no|private|agricultural|psv|permit|military|emergency|hov|forestry')
+            or is_(t.get('access'), 'no|private|agricultural|psv|hov|permit|military|forestry|delivery'))
 
 
 def pt(la, lo):
